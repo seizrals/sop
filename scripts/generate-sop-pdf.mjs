@@ -125,11 +125,11 @@ const drawPageOne = () => {
     doc.line(labelSplitX, y, labelSplitX, y + h);
 
     setBold();
-    doc.setFontSize(9.5);
+    doc.setFontSize(10);
     doc.text(label, midX + 2, y + (tall ? 5 : (h / 2) + 1));
 
     setRegular();
-    doc.setFontSize(9.5);
+    doc.setFontSize(10);
 
     if (tall) {
       const valueCenterX = labelSplitX + ((rightX - labelSplitX) / 2);
@@ -258,7 +258,7 @@ const drawPageOne = () => {
     styles: {
       font: regularFont,
       fontStyle: 'normal',
-      fontSize: 9,
+      fontSize: 10,
       cellPadding: 3,
       lineColor: PURE_BLACK,
       lineWidth: SHAPE_STROKE_MM,
@@ -473,7 +473,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         styles: {
           halign: 'center',
           valign: 'middle',
-          fontSize: 8,
+          fontSize: 9,
           fontStyle: 'bold',
           lineColor: [0, 0, 0],
           lineWidth: 0.1,
@@ -550,7 +550,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     styles: {
       font: regularFont,
       fontStyle: 'normal',
-      fontSize: 7,
+      fontSize: 9,
       cellPadding: 1,
       lineColor: PURE_BLACK,
       lineWidth: SHAPE_STROKE_MM,
@@ -564,7 +564,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
       fillColor: 240,
       textColor: PURE_BLACK,
       halign: 'center',
-      fontSize: 8,
+      fontSize: 9,
     },
     columnStyles,
     margin: { left: 10, right: 10, top: 10, bottom: 10 },

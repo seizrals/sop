@@ -1058,6 +1058,38 @@
                 return selected ? selected.label : '';
             };
 
+            const renderCombobox = (options, selectedValue, placeholder, dataAttr, dataAttrValue, nodeIndex) => {
+                const selected = options.find((opt) => String(opt.key) === String(selectedValue));
+                const displayValue = selected ? selected.label : '';
+                const sanitizedPlaceholder = (placeholder || 'Pilih...').replace(/"/g, '&quot;');
+                const sanitizedDisplay = (displayValue || '').replace(/"/g, '&quot;');
+                const optionsHtml = options.map((opt) => {
+                    const isSelected = String(opt.key) === String(selectedValue);
+                    return `<button type="button" class="w-full text-left px-3 py-2 text-sm rounded-xl transition ${isSelected ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700 hover:bg-slate-100'}" data-cb-option="${String(opt.key).replace(/"/g, '&quot;')}" data-cb-label="${String(opt.label).replace(/"/g, '&quot;')}">${escapeHtml(opt.label)}</button>`;
+                }).join('');
+
+                return `
+                    <div class="relative" data-combobox="${dataAttr}" data-combobox-value="${dataAttrValue}" data-combobox-node="${nodeIndex}">
+                        <div class="relative">
+                            <input type="text"
+                                class="${fieldClass} pr-10"
+                                data-cb-input
+                                placeholder="${sanitizedPlaceholder}"
+                                value="${sanitizedDisplay}"
+                                autocomplete="off">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                        <input type="hidden"
+                            data-node-${dataAttr}="${dataAttrValue}"
+                            data-node-index="${nodeIndex}"
+                            value="${String(selectedValue || '').replace(/"/g, '&quot;')}">
+                        <div data-cb-list class="absolute z-30 mt-2 hidden max-h-60 w-full overflow-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.35)]">
+                            ${optionsHtml || '<div class="px-3 py-2 text-xs text-slate-400">Tidak ada pilihan</div>'}
+                        </div>
+                    </div>
+                `;
+            };
+
             const shapePreviewMarkup = (type, label = '') => {
                 if (type === 'decision') {
                     return `
@@ -1199,10 +1231,7 @@
                                 </div>
                                 <div class="mt-3">
                                     <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Pelaksana</label>
-                                    <select class="${fieldClass}" data-node-executor="${index}" data-node-index="${nodeIndex}">
-                                        <option value="">Pilih pelaksana</option>
-                                        ${executors.map((option) => `<option value="${option.key}" ${option.key === node.executor_key ? 'selected' : ''}>${option.label}</option>`).join('')}
-                                    </select>
+                                    ${renderCombobox(executors, node.executor_key, 'Pilih pelaksana', 'executor', index, nodeIndex)}
                                 </div>
                                 <div class="mt-3">
                                     <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Shape</label>
@@ -1230,10 +1259,7 @@
                                                 ${activityTargetNodeOptions(node.yes_target).length > 1 ? `
                                                     <div class="mt-3">
                                                         <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-600">Node Tujuan Ya</label>
-                                                        <select class="${fieldClass}" data-node-yes-target-executor="${index}" data-node-index="${nodeIndex}">
-                                                            <option value="">Pilih node tujuan</option>
-                                                            ${activityTargetNodeOptions(node.yes_target).map((option) => `<option value="${option.key}" ${normalizeExecutorKey(node.yes_target_executor_key) === option.key ? 'selected' : ''}>${option.label}</option>`).join('')}
-                                                        </select>
+                                                        ${renderCombobox(activityTargetNodeOptions(node.yes_target), node.yes_target_executor_key, 'Pilih node tujuan', 'yes-target-executor', index, nodeIndex)}
                                                     </div>
                                                 ` : ''}
                                             </div>
@@ -1246,10 +1272,7 @@
                                                 ${activityTargetNodeOptions(node.no_target).length > 1 ? `
                                                     <div class="mt-3">
                                                         <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-600">Node Tujuan Tidak</label>
-                                                        <select class="${fieldClass}" data-node-no-target-executor="${index}" data-node-index="${nodeIndex}">
-                                                            <option value="">Pilih node tujuan</option>
-                                                            ${activityTargetNodeOptions(node.no_target).map((option) => `<option value="${option.key}" ${normalizeExecutorKey(node.no_target_executor_key) === option.key ? 'selected' : ''}>${option.label}</option>`).join('')}
-                                                        </select>
+                                                        ${renderCombobox(activityTargetNodeOptions(node.no_target), node.no_target_executor_key, 'Pilih node tujuan', 'no-target-executor', index, nodeIndex)}
                                                     </div>
                                                 ` : ''}
                                             </div>
@@ -1385,6 +1408,70 @@
                         serialize();
                     });
                 });
+
+                activityRows.querySelectorAll('[data-combobox]').forEach((wrapper) => {
+                    const cbInput = wrapper.querySelector('[data-cb-input]');
+                    const cbList = wrapper.querySelector('[data-cb-list]');
+                    const hiddenInput = wrapper.querySelector('input[type="hidden"]');
+                    const allOptions = Array.from(cbList.querySelectorAll('[data-cb-option]'));
+
+                    const openList = () => {
+                        activityRows.querySelectorAll('[data-cb-list]').forEach((l) => {
+                            if (l !== cbList) l.classList.add('hidden');
+                        });
+                        cbList.classList.remove('hidden');
+                        allOptions.forEach((opt) => { opt.classList.remove('hidden'); });
+                    };
+
+                    const closeList = () => cbList.classList.add('hidden');
+
+                    if (cbInput) {
+                        cbInput.addEventListener('focus', openList);
+                        cbInput.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            if (cbList.classList.contains('hidden')) openList(); else closeList();
+                        });
+                        cbInput.addEventListener('input', () => {
+                            const q = (cbInput.value || '').trim().toLowerCase();
+                            if (!q) {
+                                openList();
+                                return;
+                            }
+                            cbList.classList.remove('hidden');
+                            allOptions.forEach((opt) => {
+                                const label = String(opt.dataset.cbLabel || '').toLowerCase();
+                                opt.classList.toggle('hidden', !label.includes(q));
+                            });
+                        });
+                        cbInput.addEventListener('keydown', (e) => {
+                            if (e.key === 'Escape') { closeList(); cbInput.blur(); }
+                        });
+                    }
+
+                    allOptions.forEach((btn) => {
+                        btn.addEventListener('mousedown', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const key = btn.dataset.cbOption || '';
+                            const label = btn.dataset.cbLabel || '';
+                            if (cbInput) cbInput.value = label;
+                            if (hiddenInput) {
+                                const prev = hiddenInput.value;
+                                hiddenInput.value = key;
+                                if (prev !== key) hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+                            closeList();
+                        });
+                    });
+                });
+
+                document.removeEventListener('click', window.__cbGlobalDocClick);
+                window.__cbGlobalDocClick = (e) => {
+                    if (!e.target.closest('[data-combobox]')) {
+                        document.querySelectorAll('[data-cb-list]').forEach((l) => l.classList.add('hidden'));
+                    }
+                };
+                document.addEventListener('click', window.__cbGlobalDocClick);
 
                 activityRows.querySelectorAll('[data-node-executor]').forEach((input) => {
                     input.addEventListener('change', () => {

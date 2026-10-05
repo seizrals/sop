@@ -179,7 +179,7 @@
             .section-body {
                 min-height: 78px;
                 line-height: 1.55;
-                font-size: 9.5px;
+                font-size: 10.5px;
                 color: #000000;
             }
 
@@ -195,7 +195,7 @@
             .activity-table thead th {
                 background: #f3f4f6;
                 text-align: center;
-                font-size: 8px;
+                font-size: 9px;
                 text-transform: uppercase;
                 font-weight: 700;
                 line-height: 1.25;
@@ -230,14 +230,14 @@
             .activity-no {
                 text-align: center;
                 font-weight: 700;
-                font-size: 9px;
+                font-size: 10px;
                 padding-left: 1px;
                 padding-right: 1px;
                 vertical-align: middle;
             }
 
             .activity-name {
-                font-size: 9.5px;
+                font-size: 10.5px;
                 font-weight: 700;
                 line-height: 1.35;
                 margin-bottom: 0;
@@ -245,7 +245,7 @@
             }
 
             .activity-flow {
-                font-size: 8.5px;
+                font-size: 9.5px;
                 line-height: 1.45;
                 color: #000000;
             }
@@ -278,7 +278,7 @@
             }
 
             .text-cell {
-                font-size: 8.8px;
+                font-size: 10px;
                 line-height: 1.5;
                 vertical-align: middle;
                 color: #000000;
@@ -682,7 +682,7 @@
                         }
 
                         return '<polygon points="50,7 82,26 50,45 18,26" fill="' . $fill . '" stroke="#000000" stroke-width="' . $sw . '"/>'
-                            . '<text x="50" y="26" font-family="Arial, sans-serif" font-size="8" font-weight="700" fill="#000000" text-anchor="middle" dominant-baseline="middle">'
+                            . '<text x="50" y="26" font-family="Arial, sans-serif" font-size="10" font-weight="700" fill="#000000" text-anchor="middle" dominant-baseline="middle">'
                             . $tspans
                             . '</text>';
                     }
@@ -690,7 +690,7 @@
                     if ($type === 'start' || $type === 'end') {
                         $text = $type === 'start' ? 'Start' : 'End';
                         return '<rect x="30" y="17" width="40" height="18" rx="9" ry="9" fill="' . $fill . '" stroke="#000000" stroke-width="' . $sw . '"/>'
-                            . '<text x="50" y="26" font-family="Arial, sans-serif" font-size="7.5" font-weight="700" fill="' . $txt . '" text-anchor="middle" dominant-baseline="middle">' . $text . '</text>';
+                            . '<text x="50" y="26" font-family="Arial, sans-serif" font-size="10" font-weight="700" fill="' . $txt . '" text-anchor="middle" dominant-baseline="middle">' . $text . '</text>';
                     }
 
                     return '<rect x="22" y="16" width="56" height="20" fill="' . $fill . '" stroke="#000000" stroke-width="' . $sw . '"/>';
@@ -871,7 +871,7 @@
                             $labelY = ($exitP['y'] + $stepY) / 2;
                         }
                         $safeLabel = htmlspecialchars($label, ENT_QUOTES | ENT_XML1, 'UTF-8');
-                        $cells[$fromCol]['labels'][] = '<text x="' . $lx . '" y="' . $labelY . '" font-family="Arial, sans-serif" font-size="9.5" font-weight="700" fill="#000000">' . $safeLabel . '</text>';
+                        $cells[$fromCol]['labels'][] = '<text x="' . $lx . '" y="' . $labelY . '" font-family="Arial, sans-serif" font-size="10" font-weight="700" fill="#000000">' . $safeLabel . '</text>';
                     }
 
                     if (! isset($pendingCrossRowEntries[$targetActivityIdx])) {
@@ -1091,7 +1091,7 @@
                             $labelY = ($exitP['y'] + $stepY) / 2;
                         }
                         $safeLabel = htmlspecialchars($label, ENT_QUOTES | ENT_XML1, 'UTF-8');
-                        $cells[$fromCol]['labels'][] = '<text x="' . $lx . '" y="' . $labelY . '" font-family="Arial, sans-serif" font-size="9.5" font-weight="700" fill="#000000">' . $safeLabel . '</text>';
+                        $cells[$fromCol]['labels'][] = '<text x="' . $lx . '" y="' . $labelY . '" font-family="Arial, sans-serif" font-size="10" font-weight="700" fill="#000000">' . $safeLabel . '</text>';
                     }
                 };
 
