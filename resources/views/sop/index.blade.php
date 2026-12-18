@@ -16,7 +16,7 @@
 @endphp
 
 @section('content')
-    <section class="relative overflow-hidden rounded-[34px] border border-white/40 bg-[linear-gradient(135deg,rgba(8,26,64,0.92)_0%,rgba(13,47,116,0.84)_55%,rgba(20,94,176,0.68)_100%)] p-7 text-white shadow-[0_35px_100px_-45px_rgba(8,26,64,0.5)] backdrop-blur-2xl">
+    <section class="relative overflow-hidden rounded-[26px] sm:rounded-[34px] border border-white/40 bg-[linear-gradient(135deg,rgba(8,26,64,0.92)_0%,rgba(13,47,116,0.84)_55%,rgba(20,94,176,0.68)_100%)] p-5 sm:p-7 text-white shadow-[0_35px_100px_-45px_rgba(8,26,64,0.5)] backdrop-blur-2xl">
         <div class="absolute inset-0 opacity-18" style="background-image: url('{{ $lautHero }}'); background-size: cover; background-position: center;"></div>
         <div class="absolute inset-0 bg-[linear-gradient(135deg,rgba(6,24,56,0.82)_0%,rgba(7,30,72,0.45)_48%,rgba(13,72,140,0.2)_100%)]"></div>
 
@@ -34,12 +34,12 @@
 
     <section class="mt-6">
         @if ($teamCards->isEmpty())
-            <div class="rounded-[30px] border border-dashed border-slate-300 bg-white/85 px-6 py-14 text-center shadow-[0_24px_70px_-40px_rgba(15,23,42,0.18)] backdrop-blur">
+            <div class="rounded-[22px] sm:rounded-[30px] border border-dashed border-slate-300 bg-white/85 px-6 py-14 text-center shadow-[0_24px_70px_-40px_rgba(15,23,42,0.18)] backdrop-blur">
                 <div class="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-blue-500">
                     <i class="fa-solid fa-water text-2xl"></i>
                 </div>
                 <h4 class="mt-5 text-xl font-bold text-slate-900">Belum ada data tim</h4>
-                <p class="mt-2 text-sm leading-6 text-slate-500">Data tim pengelola SOP belum tersedia di database. Silakan jalankan seeder atau tambahkan melalui panel admin.</p>
+                <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Data tim pengelola SOP belum tersedia di database. Silakan jalankan seeder atau tambahkan melalui panel admin.</p>
             </div>
         @else
             <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -50,7 +50,7 @@
 
                     <a
                         href="{{ $targetUrl }}"
-                        class="group relative block overflow-hidden rounded-[30px] border border-white/75 bg-white/90 p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.18)] backdrop-blur-2xl transition duration-300 hover:-translate-y-1.5 hover:border-blue-200 hover:shadow-[0_28px_80px_-35px_rgba(37,99,235,0.28)]"
+                        class="group relative block overflow-hidden rounded-[22px] border border-white/75 bg-white/90 p-4 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.18)] backdrop-blur-2xl transition duration-300 hover:-translate-y-1.5 hover:border-blue-200 hover:shadow-[0_28px_80px_-35px_rgba(37,99,235,0.28)] sm:rounded-[30px] sm:p-6"
                     >
                         <div class="absolute inset-0 opacity-[0.08] transition duration-300 group-hover:opacity-[0.14]" style="background-image: url('{{ $lautCard }}'); background-size: cover; background-position: center;"></div>
                         <div class="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.88)_0%,rgba(243,248,255,0.94)_100%)]"></div>
@@ -58,8 +58,8 @@
                         <div class="relative">
                             <div class="flex items-start justify-between gap-4">
                                 <div>
-                                    <h4 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ $team['display_name'] }}</h4>
-                                    <p class="mt-4 text-sm leading-7 text-slate-500">{{ $team['description'] }}</p>
+                                    <h4 class="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{{ $team['display_name'] }}</h4>
+                                    <p class="mt-2 hidden text-sm leading-7 text-slate-500 sm:mt-4 sm:block">{{ $team['description'] }}</p>
                                 </div>
                                 <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[linear-gradient(135deg,#0f172a_0%,#2563eb_100%)] text-white shadow-[0_15px_35px_-20px_rgba(37,99,235,0.45)]">
                                     <i class="fa-solid fa-water"></i>

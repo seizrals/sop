@@ -1,7 +1,7 @@
 <section>
     <header>
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Keamanan Akun</p>
-        <h2 class="mt-2 text-2xl font-bold text-slate-900">
+        <h2 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">
             {{ __('Update Password') }}
         </h2>
 

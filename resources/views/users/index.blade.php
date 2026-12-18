@@ -2,12 +2,12 @@
 
 @section('content')
     <div class="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Manajemen Pengguna</p>
-                    <h3 class="mt-2 text-2xl font-bold text-slate-900">Daftar pengguna</h3>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">Kelola data pengguna, perbarui peran, atur ulang kata sandi, dan sesuaikan keanggotaan tim.</p>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Daftar pengguna</h3>
+                    <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Kelola data pengguna, perbarui peran, atur ulang kata sandi, dan sesuaikan keanggotaan tim.</p>
                 </div>
             </div>
 
@@ -107,7 +107,7 @@
             </div>
         </section>
 
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <h3 class="text-xl font-bold text-slate-900">Tambah Pengguna</h3>
             <form method="POST" action="{{ route('users.store') }}" class="mt-6 space-y-4">
                 @csrf

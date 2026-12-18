@@ -14,11 +14,11 @@
 @section('content')
     <div class="space-y-6">
         {{-- Tambah kegiatan: bar horizontal di atas daftar --}}
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div class="lg:max-w-md">
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Tambah Kegiatan</p>
-                    <h3 class="mt-2 text-2xl font-bold text-slate-900">Tambah kegiatan baru</h3>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Tambah kegiatan baru</h3>
                     <p class="mt-2 text-base leading-7 text-slate-500">Tulis nama kegiatan pada kolom di samping, lalu tekan tombol <span class="font-semibold text-slate-700">Tambah Kegiatan</span>. Kegiatan langsung tersimpan dan muncul di daftar bawah.</p>
                 </div>
 
@@ -42,11 +42,11 @@
         </section>
 
         {{-- Daftar kegiatan --}}
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                 <div class="flex-1">
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Daftar Kegiatan</p>
-                    <h3 class="mt-2 text-2xl font-bold text-slate-900">{{ $team->display_name }}</h3>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">{{ $team->display_name }}</h3>
                     <p class="mt-2 text-base leading-7 text-slate-500">Pilih <span class="font-semibold text-slate-700">Masuk</span> untuk melihat daftar SOP pada kegiatan tersebut.</p>
                 </div>
                 <div class="flex flex-wrap items-center justify-start gap-3 xl:justify-end">

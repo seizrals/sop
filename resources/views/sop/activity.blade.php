@@ -54,12 +54,12 @@
 
 @section('content')
     <div class="space-y-6">
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                 <div class="flex-1">
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">{{ $team->display_name }} / {{ $activity->name }}</p>
-                    <h3 class="mt-2 text-2xl font-bold text-slate-900">Daftar SOP</h3>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">Kelola SOP untuk kegiatan ini, lanjutkan draft yang masih dikerjakan, unduh dokumen, atau buat revisi baru saat diperlukan.</p>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Daftar SOP</h3>
+                    <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Kelola SOP untuk kegiatan ini, lanjutkan draft yang masih dikerjakan, unduh dokumen, atau buat revisi baru saat diperlukan.</p>
                 </div>
                 <div class="flex flex-wrap items-center justify-end gap-3">
                     <form method="GET" action="{{ route('sop.activity', [$team, $activity]) }}" class="flex-1 min-w-[280px] sm:min-w-[340px] max-w-md">
@@ -105,7 +105,7 @@
             @if ($groupedDocuments->isEmpty())
                 <div class="mt-6 rounded-[28px] border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
                     <h4 class="text-lg font-bold text-slate-900">Belum ada SOP untuk kegiatan ini</h4>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">Mulai dengan membuat SOP baru atau gunakan template dari menu template SOP.</p>
+                    <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Mulai dengan membuat SOP baru atau gunakan template dari menu template SOP.</p>
                     <div class="mt-5 flex justify-center">
                         <a href="{{ route('sop.create', [$team, $activity]) }}" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">Buat SOP</a>
                     </div>

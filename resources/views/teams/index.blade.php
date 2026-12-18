@@ -30,12 +30,12 @@
     @endif
 
     <div class="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Kelola Tim</p>
-                    <h3 class="mt-2 text-2xl font-bold text-slate-900">Daftar Tim Pengelola SOP</h3>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">Kelola nama tim, keterangan, dan status tim pengelola dokumen SOP BPS Kabupaten Gorontalo Utara.</p>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Daftar Tim Pengelola SOP</h3>
+                    <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Kelola nama tim, keterangan, dan status tim pengelola dokumen SOP BPS Kabupaten Gorontalo Utara.</p>
                 </div>
                 <div class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-blue-700 backdrop-blur">
                     <i class="fa-solid fa-water mr-2"></i>
@@ -136,9 +136,9 @@
             </div>
         </section>
 
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <h3 class="text-xl font-bold text-slate-900">Tambah Tim Baru</h3>
-            <p class="mt-2 text-sm leading-6 text-slate-500">Isi formulir di bawah untuk menambahkan tim pengelola SOP baru.</p>
+            <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Isi formulir di bawah untuk menambahkan tim pengelola SOP baru.</p>
 
             <form method="POST" action="{{ route('teams.store') }}" class="mt-6 space-y-4">
                 @csrf

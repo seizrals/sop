@@ -95,13 +95,23 @@
     </aside>
 </div>
 
-<div class="pointer-events-none fixed left-[26rem] right-8 top-8 z-30 hidden lg:block">
+<div class="pointer-events-none fixed right-8 top-8 z-30 hidden transition-all duration-300 lg:block" :class="sidebarCollapsed ? 'left-8' : 'left-[26rem]'">
     <div class="pointer-events-auto relative overflow-hidden flex items-center justify-between gap-6 rounded-[32px] border border-white/60 bg-[linear-gradient(135deg,rgba(8,26,64,0.9)_0%,rgba(13,47,116,0.84)_52%,rgba(14,89,164,0.78)_100%)] px-6 py-4 shadow-[0_30px_80px_-35px_rgba(8,26,64,0.35)] backdrop-blur-2xl">
         <div class="absolute inset-0 opacity-18" style="background-image: url('{{ $lautHero }}'); background-size: cover; background-position: center;"></div>
         <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,24,56,0.88)_0%,rgba(7,30,72,0.7)_55%,rgba(10,53,120,0.5)_100%)]"></div>
-        <div class="min-w-0">
-            <p class="relative text-xs font-semibold uppercase tracking-[0.28em] text-cyan-200">SOPERA</p>
-            <p class="relative mt-1 text-sm text-blue-50/90">SOP Generator untuk pengelolaan dokumen SOP BPS Gorontalo Utara.</p>
+        <div class="relative flex min-w-0 items-center gap-4">
+            <button
+                type="button"
+                x-on:click="sidebarCollapsed = !sidebarCollapsed"
+                :title="sidebarCollapsed ? 'Tampilkan menu' : 'Sembunyikan menu'"
+                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/14 bg-white/12 text-cyan-100 backdrop-blur transition hover:bg-white/18"
+            >
+                <i class="fa-solid text-lg" :class="sidebarCollapsed ? 'fa-bars' : 'fa-bars-staggered'"></i>
+            </button>
+            <div class="min-w-0">
+                <p class="relative text-xs font-semibold uppercase tracking-[0.28em] text-cyan-200">SOPERA</p>
+                <p class="relative mt-1 text-sm text-blue-50/90">SOP Generator untuk pengelolaan dokumen SOP BPS Gorontalo Utara.</p>
+            </div>
         </div>
         <div class="relative flex items-center gap-3">
             <div class="hidden rounded-2xl border border-white/14 bg-white/12 px-4 py-3 text-right shadow-[0_15px_40px_-28px_rgba(0,0,0,0.24)] backdrop-blur xl:flex xl:items-center xl:gap-3">
@@ -129,7 +139,16 @@
     </div>
 </div>
 
-<aside class="fixed bottom-6 left-6 top-6 z-30 hidden w-[21.5rem] overflow-hidden rounded-[34px] border border-white/18 bg-[linear-gradient(180deg,rgba(7,24,59,0.96)_0%,rgba(10,41,94,0.92)_52%,rgba(18,85,157,0.72)_100%)] px-6 py-6 text-white shadow-[0_40px_120px_-45px_rgba(8,24,58,0.72)] backdrop-blur-[28px] lg:flex lg:flex-col">
+<aside
+    x-cloak
+    x-show="!sidebarCollapsed"
+    x-transition:enter="transition ease-out duration-300"
+    x-transition:enter-start="-translate-x-8 opacity-0"
+    x-transition:enter-end="translate-x-0 opacity-100"
+    x-transition:leave="transition ease-in duration-200"
+    x-transition:leave-start="translate-x-0 opacity-100"
+    x-transition:leave-end="-translate-x-8 opacity-0"
+    class="fixed bottom-6 left-6 top-6 z-30 hidden w-[21.5rem] overflow-hidden rounded-[34px] border border-white/18 bg-[linear-gradient(180deg,rgba(7,24,59,0.96)_0%,rgba(10,41,94,0.92)_52%,rgba(18,85,157,0.72)_100%)] px-6 py-6 text-white shadow-[0_40px_120px_-45px_rgba(8,24,58,0.72)] backdrop-blur-[28px] lg:flex lg:flex-col">
     <div class="absolute inset-0 opacity-[0.14]" style="background-image: url('{{ $lautSidebar }}'); background-size: cover; background-position: center bottom;"></div>
     <div class="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,24,56,0.58)_0%,rgba(10,41,94,0.2)_42%,rgba(19,84,160,0.08)_100%)]"></div>
     <div class="absolute inset-0 rounded-[34px] border border-white/12"></div>

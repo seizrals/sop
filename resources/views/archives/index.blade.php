@@ -16,7 +16,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <form method="GET" class="grid gap-4 lg:grid-cols-4">
                 <div>
                     <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="q">Pencarian</label>
@@ -67,12 +67,12 @@
             </form>
         </section>
 
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Arsip SOP</p>
-                    <h3 class="mt-2 text-2xl font-bold text-slate-900">Arsip seluruh dokumen SOP</h3>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">Arsip hanya menampilkan dokumen SOP yang sudah disahkan (sudah ditandatangani kepala dan diunggah). Dokumen yang diunduh dan dilihat adalah versi final yang sudah bertanda tangan.</p>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Arsip seluruh dokumen SOP</h3>
+                    <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Arsip hanya menampilkan dokumen SOP yang sudah disahkan (sudah ditandatangani kepala dan diunggah). Dokumen yang diunduh dan dilihat adalah versi final yang sudah bertanda tangan.</p>
                 </div>
                 @if (filled($search) || $selectedTeam || $selectedActivity || $selectedYear)
                     <div class="inline-flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800">
@@ -85,7 +85,7 @@
             @if ($groups->isEmpty())
                 <div class="mt-6 rounded-[28px] border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
                     <h4 class="text-lg font-bold text-slate-900">Belum ada arsip dokumen</h4>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">Dokumen akan tampil di arsip setelah SOP difinalisasi dan diunggah dokumen sahnya (yang sudah ditandatangani kepala) melalui menu Daftar SOP.</p>
+                    <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Dokumen akan tampil di arsip setelah SOP difinalisasi dan diunggah dokumen sahnya (yang sudah ditandatangani kepala) melalui menu Daftar SOP.</p>
                 </div>
             @else
                 <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200 bg-white">

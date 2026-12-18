@@ -2,12 +2,12 @@
     <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Informasi Profil</p>
-            <h2 class="mt-2 text-2xl font-bold text-slate-900">
+            <h2 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">
                 Perbarui identitas akun
             </h2>
 
-            <p class="mt-2 text-sm leading-6 text-slate-500">
-                Ubah nama, username, email, dan foto profil agar identitas Anda tampil rapi di seluruh sistem.
+            <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">
+                Ubah nama, email, dan foto profil agar identitas Anda tampil rapi di seluruh sistem.
             </p>
         </div>
         <div class="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">

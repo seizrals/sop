@@ -2,7 +2,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <form method="GET" class="grid gap-4 md:grid-cols-[1fr_auto]">
                 <div>
                     <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="team">Filter Tim</label>
@@ -17,12 +17,12 @@
             </form>
         </section>
 
-        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Template SOP</p>
-                    <h3 class="mt-2 text-2xl font-bold text-slate-900">Daftar Template SOP</h3>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">Template di halaman ini dikelola untuk kebutuhan `load template` saat pengguna membuat atau merevisi SOP.</p>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Daftar Template SOP</h3>
+                    <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Template di halaman ini dikelola untuk kebutuhan `load template` saat pengguna membuat atau merevisi SOP.</p>
                 </div>
             </div>
 

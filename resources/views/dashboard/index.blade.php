@@ -41,33 +41,33 @@
 
 @section('content')
     <div class="space-y-6">
-        <section class="relative overflow-hidden rounded-[34px] border border-white/40 bg-[linear-gradient(135deg,rgba(8,26,64,0.92)_0%,rgba(13,47,116,0.84)_54%,rgba(18,85,157,0.72)_100%)] p-7 text-white shadow-[0_35px_100px_-45px_rgba(8,26,64,0.48)] backdrop-blur-2xl">
+        <section class="relative overflow-hidden rounded-[26px] border border-white/40 bg-[linear-gradient(135deg,rgba(8,26,64,0.92)_0%,rgba(13,47,116,0.84)_54%,rgba(18,85,157,0.72)_100%)] p-5 text-white shadow-[0_35px_100px_-45px_rgba(8,26,64,0.48)] backdrop-blur-2xl sm:rounded-[34px] sm:p-7">
             <div class="absolute inset-0 opacity-18" style="background-image: url('{{ $lautHero }}'); background-size: cover; background-position: center;"></div>
             <div class="absolute inset-0 bg-[linear-gradient(135deg,rgba(6,24,56,0.78)_0%,rgba(7,30,72,0.45)_46%,rgba(11,70,140,0.25)_100%)]"></div>
-            <div class="relative flex flex-col justify-center rounded-[30px] border border-white/14 bg-white/14 p-7 shadow-[0_20px_50px_-35px_rgba(0,0,0,0.22)] backdrop-blur-xl">
+            <div class="relative flex flex-col justify-center rounded-[22px] border border-white/14 bg-white/14 p-5 shadow-[0_20px_50px_-35px_rgba(0,0,0,0.22)] backdrop-blur-xl sm:rounded-[30px] sm:p-7">
                 <div class="flex flex-wrap items-center gap-3">
                     <span class="inline-flex rounded-full border border-white/18 bg-white/10 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-cyan-100">
                         Dashboard
                     </span>
                 </div>
 
-                <div class="mt-6 max-w-3xl">
-                    <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                <div class="mt-4 max-w-3xl sm:mt-6">
+                    <h1 class="text-2xl font-bold tracking-tight text-white sm:text-4xl">
                         Selamat datang, {{ $greetingName }}.
                     </h1>
-                    <p class="mt-3 max-w-2xl text-sm leading-7 text-blue-50/85 sm:text-base">
+                    <p class="mt-3 hidden max-w-2xl text-sm leading-7 text-blue-50/85 sm:block sm:text-base">
                         Pantau tren pembuatan SOP per tahun maupun per triwulan, komposisi status dokumen, serta dokumen SOP yang perlu difinalkan dan disahkan dalam satu halaman yang lebih hidup, elegan, dan selaras dengan identitas SOPERA.
                     </p>
                 </div>
             </div>
         </section>
 
-        <section class="relative overflow-hidden rounded-[34px] border border-white/70 bg-white/92 p-6 shadow-[0_30px_90px_-45px_rgba(15,23,42,0.18)] backdrop-blur-2xl">
+        <section class="relative overflow-hidden rounded-[26px] border border-white/70 bg-white/92 p-4 shadow-[0_30px_90px_-45px_rgba(15,23,42,0.18)] backdrop-blur-2xl sm:rounded-[34px] sm:p-6">
             <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Tren Pembuatan SOP</p>
-                    <h3 class="mt-2 text-2xl font-bold text-slate-900">Diagram dokumen per tahun &amp; per triwulan</h3>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">Lihat laju pembuatan SOP secara keseluruhan per tahun, atau pilih tahun tertentu untuk memantau capaian per triwulan.</p>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Diagram dokumen per tahun &amp; per triwulan</h3>
+                    <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Lihat laju pembuatan SOP secara keseluruhan per tahun, atau pilih tahun tertentu untuk memantau capaian per triwulan.</p>
                 </div>
                 <a href="{{ route('archives.index') }}" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white/85 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-white">
                     Buka Arsip
