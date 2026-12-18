@@ -111,8 +111,8 @@
                     </div>
                 </div>
             @else
-                <div class="mt-6 overflow-hidden rounded-[28px] border border-slate-200">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200">
+                    <table class="w-full min-w-[900px] divide-y divide-slate-200 text-sm">
                         <thead class="bg-slate-50/90">
                             <tr>
                                 <th class="px-5 py-4 text-left font-semibold text-slate-500">Nama SOP</th>
@@ -309,8 +309,8 @@
                                                     <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Riwayat SOP</p>
                                                     <button type="button" class="inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50" data-history-close="{{ $historyId }}">Tutup</button>
                                                 </div>
-                                                <div class="mt-4 overflow-hidden rounded-[18px] border border-slate-200">
-                                                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                                                <div class="mt-4 overflow-x-auto rounded-[18px] border border-slate-200">
+                                                    <table class="w-full min-w-[640px] divide-y divide-slate-200 text-sm">
                                                         <thead class="bg-slate-50/90">
                                                             <tr>
                                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Versi</th>

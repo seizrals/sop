@@ -27,9 +27,25 @@ class SopController extends Controller
 
     public function index(): View
     {
+        $teams = Team::withCount('activities')->orderBy('display_name')->get();
+
+        // Hitung jumlah SOP unik per tim (riwayat revisi dihitung 1 dokumen induk),
+        // agar konsisten dengan pemantauan pada dashboard.
+        $uniqueSopPerTeam = SopDocument::query()
+            ->get(['id', 'team_id', 'root_document_id'])
+            ->groupBy('team_id')
+            ->map(fn ($rows) => $rows
+                ->groupBy(fn (SopDocument $document) => $document->root_document_id ?: $document->id)
+                ->count());
+
+        $teams->each(fn (Team $team) => $team->setAttribute(
+            'sops_count',
+            (int) $uniqueSopPerTeam->get($team->id, 0)
+        ));
+
         return view('sop.index', [
             'pageTitle' => 'SOP',
-            'teams' => Team::withCount(['activities', 'sops'])->orderBy('display_name')->get(),
+            'teams' => $teams,
         ]);
     }
 

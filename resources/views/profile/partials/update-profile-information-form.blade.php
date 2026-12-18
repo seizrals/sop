@@ -7,7 +7,7 @@
             </h2>
 
             <p class="mt-2 text-sm leading-6 text-slate-500">
-                Ubah nama, email, dan foto profil agar identitas Anda tampil rapi di seluruh sistem.
+                Ubah nama, username, email, dan foto profil agar identitas Anda tampil rapi di seluruh sistem.
             </p>
         </div>
         <div class="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
@@ -76,6 +76,20 @@
             </div>
 
             <div>
+                <label for="username" class="mb-2 block text-sm font-semibold text-slate-700">Username</label>
+                <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    value="{{ old('username', $user->username) }}"
+                    required
+                    autocomplete="username"
+                    class="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-800 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
+                >
+                <x-input-error class="mt-2 text-xs text-rose-600" :messages="$errors->get('username')" />
+            </div>
+
+            <div>
                 <label for="email" class="mb-2 block text-sm font-semibold text-slate-700">Email</label>
                 <input
                     id="email"
@@ -83,7 +97,7 @@
                     type="email"
                     value="{{ old('email', $user->email) }}"
                     required
-                    autocomplete="username"
+                    autocomplete="email"
                     class="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-800 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
                 >
                 <x-input-error class="mt-2 text-xs text-rose-600" :messages="$errors->get('email')" />

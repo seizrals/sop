@@ -164,7 +164,7 @@
             </div>
         </section>
 
-        <section class="sticky top-[4.5rem] z-20 rounded-[32px] border border-white/70 bg-white/90 p-4 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur lg:top-[9.75rem]">
+        <section class="rounded-[32px] border border-white/70 bg-white/90 p-4 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="grid gap-3 md:grid-cols-2">
                 <button
                     type="button"
@@ -315,7 +315,7 @@
                 </section>
 
                 <aside class="xl:block">
-                    <div class="space-y-6 xl:sticky xl:top-[18.5rem] xl:max-h-[calc(100vh-20.5rem)] xl:overflow-y-auto xl:overflow-x-hidden xl:px-2">
+                    <div class="space-y-6 xl:sticky xl:top-[9.75rem] xl:max-h-[calc(100vh-11.75rem)] xl:overflow-y-auto xl:overflow-x-hidden xl:px-2">
                         <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/90 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
                             <div class="border-b border-slate-200 px-5 py-4">
                                 <div class="flex items-center justify-between gap-3">
@@ -569,6 +569,7 @@
                 duration: '',
                 outputs: [],
                 notes: '',
+                _collapsed: true,
             });
 
             const ensureActivityState = (row) => {
@@ -1269,7 +1270,7 @@
                         return `${card}<div class="${nodeArrowClass}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 12H19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13 6L19 12L13 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
                     }).join('') || '<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-500">Belum ada node pada kegiatan ini. Tambahkan node sesuai urutan alur.</div>';
 
-                    const collapsed = row._collapsed === true;
+                    const collapsed = row._collapsed !== false;
                     const wrapper = document.createElement('div');
                     wrapper.className = 'activity-item rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] shadow-sm';
                     wrapper.dataset.activityIndex = String(index);
@@ -1348,7 +1349,7 @@
 
                 activityRows.querySelectorAll('[data-insert-row]').forEach((button) => {
                     button.addEventListener('click', () => {
-                        activities.splice(Number(button.dataset.insertRow), 0, emptyActivity());
+                        activities.splice(Number(button.dataset.insertRow), 0, { ...emptyActivity(), _collapsed: false });
                         renderAll();
                     });
                 });
@@ -1357,7 +1358,7 @@
                     el.addEventListener('click', () => {
                         const idx = Number(el.dataset.collapseRow);
                         if (!activities[idx]) return;
-                        activities[idx]._collapsed = !(activities[idx]._collapsed === true);
+                        activities[idx]._collapsed = activities[idx]._collapsed === false;
                         renderAll();
                     });
                 });
@@ -1856,7 +1857,7 @@
             addMasterExecutorButton?.addEventListener('click', saveMasterExecutor);
 
             document.getElementById('add-activity-row').addEventListener('click', () => {
-                activities.push(emptyActivity());
+                activities.push({ ...emptyActivity(), _collapsed: false });
                 renderAll();
             });
 
@@ -1960,7 +1961,7 @@
             previewDownloadButton?.addEventListener('click', previewDownload);
 
             if (activities.length === 0) {
-                activities.push(emptyActivity());
+                activities.push({ ...emptyActivity(), _collapsed: false });
             }
 
             renderListEditors();

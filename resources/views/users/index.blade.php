@@ -11,11 +11,12 @@
                 </div>
             </div>
 
-            <div class="mt-6 overflow-hidden rounded-[28px] border border-slate-200 overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200">
+                <table class="w-full min-w-[960px] divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50/90">
                         <tr>
                             <th class="px-5 py-4 text-left font-semibold text-slate-500 whitespace-nowrap">Nama</th>
+                            <th class="px-5 py-4 text-left font-semibold text-slate-500 whitespace-nowrap">Username</th>
                             <th class="px-5 py-4 text-left font-semibold text-slate-500 whitespace-nowrap">Email</th>
                             <th class="px-5 py-4 text-left font-semibold text-slate-500 whitespace-nowrap">Tim</th>
                             <th class="px-5 py-4 text-left font-semibold text-slate-500 whitespace-nowrap">Level</th>
@@ -30,6 +31,7 @@
                                     <p class="font-semibold text-slate-800">{{ $user->name }}</p>
                                     <p class="mt-1 text-xs text-slate-500">{{ $user->position ?: ($user->nip ? 'NIP ' . $user->nip : '-') }}</p>
                                 </td>
+                                <td class="px-5 py-4 text-slate-500 whitespace-nowrap">{{ $user->username ?: '-' }}</td>
                                 <td class="px-5 py-4 text-slate-500 whitespace-nowrap">{{ $user->email }}</td>
                                 <td class="px-5 py-4 text-slate-500 whitespace-nowrap">{{ $user->team?->display_name ?: '-' }}</td>
                                 <td class="px-5 py-4 text-slate-500 whitespace-nowrap">
@@ -56,6 +58,7 @@
                                             data-user='{!! json_encode([
                                                 "id" => $user->id,
                                                 "name" => $user->name,
+                                                "username" => $user->username,
                                                 "email" => $user->email,
                                                 "nip" => $user->nip,
                                                 "position" => $user->position,
@@ -94,7 +97,7 @@
 
                         @if ($users->isEmpty())
                             <tr>
-                                <td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">
+                                <td colspan="7" class="px-5 py-10 text-center text-sm text-slate-500">
                                     Belum ada pengguna yang terdaftar.
                                 </td>
                             </tr>
@@ -111,6 +114,10 @@
                 <div>
                     <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="name">Nama</label>
                     <input id="name" name="name" value="{{ old('name') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" required>
+                </div>
+                <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="username">Username</label>
+                    <input id="username" name="username" type="text" value="{{ old('username') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" required>
                 </div>
                 <div>
                     <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="email">Email</label>
@@ -155,12 +162,13 @@
         x-data="{
             show: false,
             loading: false,
-            form: { id: null, name: '', email: '', nip: '', position: '', team_id: '', role: 'anggota_tim', is_active: true, password: '' },
+            form: { id: null, name: '', username: '', email: '', nip: '', position: '', team_id: '', role: 'anggota_tim', is_active: true, password: '' },
 
             open(payload) {
                 this.form = {
                     id: payload.id ?? null,
                     name: payload.name ?? '',
+                    username: payload.username ?? '',
                     email: payload.email ?? '',
                     nip: payload.nip ?? '',
                     position: payload.position ?? '',
@@ -278,6 +286,10 @@
                     <div class="sm:col-span-2">
                         <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="edit-name">Nama</label>
                         <input id="edit-name" name="name" x-model="form.name" required class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="edit-username">Username</label>
+                        <input id="edit-username" name="username" type="text" x-model="form.username" required class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
                     </div>
                     <div class="sm:col-span-2">
                         <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="edit-email">Email</label>

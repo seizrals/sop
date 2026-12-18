@@ -43,8 +43,8 @@
                 </div>
             </div>
 
-            <div class="mt-6 overflow-hidden rounded-[28px] border border-slate-200">
-                <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200">
+                <table class="w-full min-w-[760px] divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50/90">
                         <tr>
                             <th class="px-5 py-4 text-left font-semibold text-slate-500">Nama Tim</th>

@@ -99,8 +99,8 @@
                     @endif
                 </div>
             @else
-                <div class="mt-6 overflow-hidden rounded-[28px] border border-slate-200">
-                    <table class="w-full table-fixed divide-y divide-slate-200 text-base">
+                <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200">
+                    <table class="w-full min-w-[760px] table-fixed divide-y divide-slate-200 text-base">
                         <colgroup>
                             <col>
                             <col class="w-[130px]">

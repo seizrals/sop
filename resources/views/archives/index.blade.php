@@ -88,8 +88,8 @@
                     <p class="mt-2 text-sm leading-6 text-slate-500">Dokumen akan tampil di arsip setelah SOP difinalisasi dan diunggah dokumen sahnya (yang sudah ditandatangani kepala) melalui menu Daftar SOP.</p>
                 </div>
             @else
-                <div class="mt-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200 bg-white">
+                    <table class="w-full min-w-[900px] divide-y divide-slate-200 text-sm">
                         <thead class="bg-slate-50/90">
                             <tr>
                                 <th class="px-5 py-4 text-left font-semibold text-slate-500">Nama SOP</th>
@@ -163,12 +163,12 @@
                                 @if ($history->isNotEmpty())
                                     <tr class="hidden bg-slate-50/40" data-history-row="{{ $historyId }}">
                                         <td colspan="7" class="px-5 py-4">
-                                            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                                            <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
                                                 <div class="border-b border-slate-200 bg-slate-50 px-4 py-3">
                                                     <p class="text-sm font-semibold text-slate-800">Riwayat untuk SOP: {{ $latest['title'] }}</p>
                                                     <p class="mt-1 text-xs text-slate-500">Nomor SOP aktif {{ $latest['sop_number'] }} • Tim {{ $latest['team'] }} • Kegiatan {{ $latest['activity'] }}</p>
                                                 </div>
-                                                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                                                <table class="w-full min-w-[560px] divide-y divide-slate-200 text-sm">
                                                     <thead class="bg-slate-50/90">
                                                         <tr>
                                                             <th class="px-4 py-3 text-left font-semibold text-slate-500">Revisi Ke</th>

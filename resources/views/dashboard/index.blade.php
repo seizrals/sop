@@ -212,8 +212,8 @@
                                             <p class="mt-1 text-sm text-white/70">Seluruh SOP tim ini sudah difinalkan dan disahkan.</p>
                                         </div>
                                     @else
-                                        <div class="mt-4 overflow-hidden rounded-[22px] bg-white shadow-[0_24px_60px_-30px_rgba(2,6,23,0.6)] ring-1 ring-white/60">
-                                            <table class="w-full table-fixed text-left text-sm">
+                                        <div class="mt-4 overflow-x-auto rounded-[22px] bg-white shadow-[0_24px_60px_-30px_rgba(2,6,23,0.6)] ring-1 ring-white/60">
+                                            <table class="w-full min-w-[680px] table-fixed text-left text-sm">
                                                 <colgroup>
                                                     <col>
                                                     <col class="w-[26%]">

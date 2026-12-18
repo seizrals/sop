@@ -3,7 +3,7 @@
         <div class="text-center">
             <p class="text-xl font-bold tracking-tight text-slate-900">Silakan Masuk</p>
             <p class="mt-3 text-sm leading-7 text-slate-500">
-                Masukkan email dan kata sandi Anda untuk mengakses dashboard, dokumen SOP, arsip, dan riwayat revisi.
+                Masukkan email atau username beserta kata sandi Anda untuk mengakses dashboard, dokumen SOP, arsip, dan riwayat revisi.
             </p>
         </div>
 
@@ -30,21 +30,21 @@
             @csrf
 
             <div>
-                <label for="email" class="mb-2 block text-sm font-semibold text-slate-700">Email</label>
+                <label for="email" class="mb-2 block text-sm font-semibold text-slate-700">Email atau Username</label>
                 <div class="relative">
                     <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
-                        <i class="fa-regular fa-envelope"></i>
+                        <i class="fa-regular fa-user"></i>
                     </span>
                     <input
                         id="email"
-                        type="email"
+                        type="text"
                         name="email"
                         value="{{ old('email') }}"
                         required
                         autofocus
                         autocomplete="username"
                         class="h-14 w-full rounded-2xl border border-slate-200 bg-white/90 pl-12 pr-4 text-sm text-slate-800 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.24)] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
-                        placeholder="nama@bps.go.id"
+                        placeholder="mis. depit.rudianto atau depit.rudianto@bps.go.id"
                     >
                 </div>
                 <x-input-error :messages="$errors->get('email')" class="mt-2 text-xs text-rose-600" />
