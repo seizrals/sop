@@ -82,7 +82,10 @@
                             @endif
                         </div>
                     </form>
-                    <a href="{{ route('sop.team', $team) }}" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">Kembali ke Kegiatan</a>
+                    <a href="{{ route('sop.team', $team) }}" class="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="m15 18-6-6 6-6"></path></svg>
+                        Kembali ke Kegiatan
+                    </a>
                     <a href="{{ route('sop.create', [$team, $activity]) }}" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">Buat SOP</a>
                 </div>
             </div>

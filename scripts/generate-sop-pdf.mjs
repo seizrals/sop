@@ -15,6 +15,8 @@ const payload = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
 
 const arialRegularPath = 'C:\\Windows\\Fonts\\arial.ttf';
 const arialBoldPath = 'C:\\Windows\\Fonts\\arialbd.ttf';
+const arialItalicPath = 'C:\\Windows\\Fonts\\ariali.ttf';
+const arialBoldItalicPath = 'C:\\Windows\\Fonts\\arialbi.ttf';
 
 const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 const pageWidth = doc.internal.pageSize.getWidth();
@@ -32,6 +34,8 @@ const DIAMOND_VSCALE = DIAMOND_SCALE * 0.8;
 
 const hasArialRegular = fs.existsSync(arialRegularPath);
 const hasArialBold = fs.existsSync(arialBoldPath);
+const hasArialItalic = fs.existsSync(arialItalicPath);
+const hasArialBoldItalic = fs.existsSync(arialBoldItalicPath);
 
 if (hasArialRegular) {
   doc.addFileToVFS('arial.ttf', fs.readFileSync(arialRegularPath).toString('base64'));
@@ -43,11 +47,26 @@ if (hasArialBold) {
   doc.addFont('arialbd.ttf', 'Arial', 'bold');
 }
 
+if (hasArialItalic) {
+  doc.addFileToVFS('ariali.ttf', fs.readFileSync(arialItalicPath).toString('base64'));
+  doc.addFont('ariali.ttf', 'Arial', 'italic');
+}
+
+if (hasArialBoldItalic) {
+  doc.addFileToVFS('arialbi.ttf', fs.readFileSync(arialBoldItalicPath).toString('base64'));
+  doc.addFont('arialbi.ttf', 'Arial', 'bolditalic');
+}
+
 const regularFont = hasArialRegular ? 'Arial' : 'helvetica';
 const boldFont = hasArialBold ? 'Arial' : 'helvetica';
+const italicFont = hasArialItalic ? 'Arial' : regularFont;
 
 const setRegular = () => doc.setFont(regularFont, 'normal');
 const setBold = () => doc.setFont(boldFont, 'bold');
+const setItalic = () => doc.setFont(italicFont, hasArialItalic ? 'italic' : 'normal');
+
+// Pastikan seluruh teks dokumen memakai Arial sebagai default, bukan helvetica bawaan jsPDF.
+setRegular();
 
 const formatDate = (value) => {
   if (!value) return '-';
@@ -220,10 +239,17 @@ const drawPageOne = () => {
     doc.addImage(logo.data, logo.type, leftCenterX - (logoWidth / 2), groupStartY, logoWidth, logoHeight);
   }
 
-  setBold();
   doc.setFontSize(14);
   const agencyStartY = groupStartY + (logo ? logoHeight + logoTextGap : 0) + 3;
-  drawCenteredTextBlock(agencyLines, leftCenterX, agencyStartY, agencyLineHeight);
+  // Baris pertama (BADAN PUSAT STATISTIK) dicetak miring, baris berikutnya tetap tebal.
+  agencyLines.forEach((line, index) => {
+    if (index === 0) {
+      setItalic();
+    } else {
+      setBold();
+    }
+    doc.text(line, leftCenterX, agencyStartY + (index * agencyLineHeight), { align: 'center' });
+  });
 
   autoTable(doc, {
     startY: startY + finalHeaderHeight,
@@ -376,14 +402,19 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
   const minSpaceForActivityStart = 80;
   const bottomMargin = 10;
 
+  // Jeda pemisah antara blok Identitas SOP (cover) dan tabel Uraian Kegiatan supaya
+  // kedua tabel terlihat jelas sebagai dua bagian dokumen yang berbeda.
+  const coverGap = 15;
+
   let actualStartY = 10;
-  if (overrideStartY !== null && (pageHeight - overrideStartY - bottomMargin) >= minSpaceForActivityStart) {
-    actualStartY = overrideStartY;
+  if (overrideStartY !== null && (pageHeight - overrideStartY - coverGap - bottomMargin) >= minSpaceForActivityStart) {
+    // Lanjutkan di halaman yang sama, di bawah akhir tabel cover, dengan jeda lega.
+    actualStartY = overrideStartY + coverGap;
   } else {
     doc.addPage();
+    actualStartY = 10;
   }
 
-  const startY = actualStartY;
 
   const activities = Array.isArray(payload.activities) ? payload.activities : [];
 
@@ -430,7 +461,11 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
   let currentWaktu = '';
   let spanStartIdx = -1;
   let currentSpanCount = 0;
-  const MAX_WAKTU_SPAN = 3;
+  // Nilai N = jumlah baris maksimal yang boleh digabung pada satu sel Waktu (rowSpan).
+  // N = 1 berarti tidak ada penggabungan: tiap baris menampilkan waktunya sendiri.
+  // Penggabungan sengaja dinonaktifkan karena sel rowSpan bersifat atomik saat page
+  // break dan berisiko menyisakan ruang kosong antar halaman pada berbagai bentuk SOP.
+  const MAX_WAKTU_SPAN = 1;
 
   activities.forEach((activity, index) => {
     const waktu = String(activity.duration || '').trim();
@@ -513,13 +548,17 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
 
   const availableWidth = pageWidth - 20;
   const noWidth = 10;
-  const qualityWidth = 29;
-  const durationWidth = 18;
-  const outputWidth = 28;
-  const notesWidth = 20;
+  // Distribusi lebar kolom disetel agar tidak ada kata yang terpotong paksa
+  // (mis. "Perencanaan" / "Koordinator") sehingga dokumen A4 landscape tetap lega.
+  const qualityWidth = 30;
+  const durationWidth = 16;
+  const outputWidth = 27;
+  const notesWidth = 28;
   const remainingWidth = availableWidth - noWidth - qualityWidth - durationWidth - outputWidth - notesWidth;
   const minKegiatanWidth = executors.length >= 5 ? 38 : 48;
-  const executorSharePct = 0.55;
+  // Porsi lebih besar untuk kolom Pelaksana agar label panjang (mis. "Petugas Pengolahan")
+  // tidak terpotong di tengah kata pada header tabel.
+  const executorSharePct = 0.68;
   let executorWidth = Math.min(28, Math.max(18, (remainingWidth * executorSharePct) / Math.max(executors.length, 1)));
   let kegiatanWidth = remainingWidth - (executorWidth * executors.length);
 
@@ -543,7 +582,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
   columnStyles[bodyCellMap.keterangan] = { cellWidth: notesWidth };
 
   autoTable(doc, {
-    startY: 10,
+    startY: actualStartY,
     head: [headTop, headSecond],
     body: bodyData,
     theme: 'plain',
@@ -551,11 +590,11 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
       font: regularFont,
       fontStyle: 'normal',
       fontSize: 9,
-      cellPadding: 1,
+      cellPadding: 1.5,
       lineColor: PURE_BLACK,
       lineWidth: SHAPE_STROKE_MM,
       valign: 'middle',
-      minCellHeight: 14,
+      minCellHeight: 11,
       textColor: PURE_BLACK,
     },
     headStyles: {
@@ -569,6 +608,9 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     columnStyles,
     margin: { left: 10, right: 10, top: 10, bottom: 10 },
     tableWidth: availableWidth,
+    // Jangan pernah memotong satu baris (beserta shape flowchart di dalamnya) di batas
+    // halaman; baris yang tidak muat dipindah utuh ke halaman berikutnya.
+    rowPageBreak: 'avoid',
     didDrawCell: (data) => {
       if (data.section === 'body' && data.column.index >= bodyCellMap.pelaksanaStart && data.column.index < bodyCellMap.kelengkapan) {
         const activityIndex = data.row.index;
@@ -606,6 +648,12 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
   });
 
   const totalPages = doc.getNumberOfPages();
+
+  // Batas area Pelaksana (kolom kiri paling kiri) dan tepi badan tabel.
+  // Dipakai agar garis konektor lintas halaman tidak menembus kolom Kegiatan.
+  const pelaksanaLeftX = cellCoordinates[`0-${executors[0].key}`]?.x ?? 97;
+  const bodyTopY = cellCoordinates[`0-${executors[0].key}`]?.y ?? 30;
+  const bodyBottomY = pageHeight - bottomMargin;
 
   const slotTrackers = {};
   const ensureSlotTracker = (rIdx) => {
@@ -789,6 +837,23 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     if (!isVEntry && entrySide === 'left'  && preShapeX <= (toCellLeft  + 0.8) && preShapeX >= (toCellLeft  - 1.2)) { preShapeX = toCellLeft  - 1.8; }
     if (isVEntry  && entrySide === 'bottom'&& preShapeY >= (toCellBot   - 0.8) && preShapeY <= (toCellBot   + 1.2)) { preShapeY = toCellBot   + 1.8; }
     if (isVEntry  && entrySide === 'top'   && preShapeY <= (toCellTop   + 0.8) && preShapeY >= (toCellTop   - 1.2)) { preShapeY = toCellTop   - 1.8; }
+
+    // KONEKTOR MUNDUR (node tujuan berada di BARIS ATAS, halaman sama):
+    // keluar dari source → naik vertikal pada x step → belok horizontal masuk SISI
+    // entry node tujuan (kiri/kanan). Rute ini membuat konektor "kembali" bersih
+    // dan tidak menumpuk dengan panah sekuensial yang masuk dari ATAS node tujuan.
+    if (toRIdx < fromRIdx && (entrySide === 'left' || entrySide === 'right')) {
+      const stepOnEntrySide = entrySide === 'left'
+        ? stepX < (entryP.x - 0.01)
+        : stepX > (entryP.x + 0.01);
+      if (stepOnEntrySide) {
+        L(exitP.x, exitP.y, stepX, stepY);
+        if (Math.abs(stepY - entryP.y) > 0.01) L(stepX, stepY, stepX, entryP.y);
+        if (Math.abs(stepX - entryP.x) > 0.01) L(stepX, entryP.y, entryP.x, entryP.y);
+        drawArrow(entryP.x, entryP.y, arrowDirForEntry(entrySide));
+        return;
+      }
+    }
 
     if (sameRow && sameCol) {
       L(exitP.x, exitP.y, stepX, stepY);
@@ -1166,9 +1231,21 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
                   tExit = 'bottom';
                   tEntry = 'bottom';
                 } else if (!sameRow && tTargetIdx < rowIndex) {
-                  // POINT 3/5: T ke LUAR KEGIATAN SEBELUMNYA
+                  // POINT 3/5: T ke LUAR KEGIATAN SEBELUMNYA (baris ATAS).
+                  // Masuk dari SISI yang menghadap sumber agar tidak menumpuk dengan
+                  // panah sekuensial yang sudah masuk dari ATAS node tujuan.
                   tExit = partner.processLeftOfDecision ? 'right' : 'left';
                   tEntry = 'top';
+                  const tPriorMeta = firstTargetMeta(tTargetIdx, tExec);
+                  const tPriorRoleIdx = tPriorMeta ? getRoleIndex(tPriorMeta.node.executor_key) : -1;
+                  if (
+                    tPriorMeta
+                    && tPriorMeta.node.type !== 'decision'
+                    && tPriorRoleIdx !== -1
+                    && tPriorRoleIdx !== fromRoleIdx
+                  ) {
+                    tEntry = tPriorRoleIdx > fromRoleIdx ? 'left' : 'right';
+                  }
                 } else if (!sameRow && tTargetIdx > rowIndex) {
                   // T ke row BAWAH: coba TOP dulu, fallback ke SIDE jika berpotensi tabrakan
                   tExit = partner.processLeftOfDecision ? 'left' : 'right';
@@ -1428,7 +1505,31 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
           const targetExec = targetMeta.node.executor_key;
           const targetRoleIdx = getRoleIndex(targetExec);
           const sameRow = branch.targetIndex === rowIndex;
-          let exitSide = targetRoleIdx > sourceRoleIdx ? 'right' : (targetRoleIdx < sourceRoleIdx ? 'left' : 'bottom');
+          const isBackward = to.page < from.page;
+
+          // Tentukan sisi keluar. Untuk baris PD (Decision + Process sebaris), arahkan
+          // keluar MENJAUHI process partner agar tidak menumpuk dengan jalur cabang lain.
+          const isPDRow = nodes.some((n) => ['process', 'start', 'end'].includes(n.type))
+            && nodes.some((n) => n.type === 'decision');
+          let partnerLeft = null;
+          if (isPDRow) {
+            const procCols = nodes
+              .filter((n) => ['process', 'start', 'end'].includes(n.type))
+              .map((n) => getRoleIndex(n.executor_key));
+            let nearest = null;
+            let best = Infinity;
+            for (const pc of procCols) {
+              const d = Math.abs(pc - sourceRoleIdx);
+              if (d < best) { best = d; nearest = pc; }
+            }
+            if (nearest !== null && nearest !== sourceRoleIdx) partnerLeft = nearest < sourceRoleIdx;
+          }
+          let exitSide;
+          if (partnerLeft !== null) {
+            exitSide = partnerLeft ? 'right' : 'left';
+          } else {
+            exitSide = targetRoleIdx > sourceRoleIdx ? 'right' : (targetRoleIdx < sourceRoleIdx ? 'left' : 'bottom');
+          }
           const track = ensureSlotTracker(rowIndex);
           const fromCell = track[currentNode.executor_key];
           if (fromCell && fromCell[exitSide] && fromCell[exitSide].count > 0) {
@@ -1437,15 +1538,18 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
             }
           }
           acquireSlot(rowIndex, currentNode.executor_key, exitSide);
-          acquireSlot(branch.targetIndex, targetExec, 'top');
+          const targetEntrySlot = acquireSlot(branch.targetIndex, targetExec, isBackward ? 'bottom' : 'top');
 
           const tx = to.x + (to.w / 2);
           const ty = to.y + (to.h / 2);
           const targetNode = targetMeta.node;
           const targetOffsets = shapeEdgeOffsets(targetNode.type);
           const targetTop = ty - targetOffsets.top;
+          const targetBottom = ty + targetOffsets.bottom;
           const fromCellBottom = from.y + from.h;
+          const fromCellTop = from.y;
           const toCellTop = to.y;
+          const toCellBottom = to.y + to.h;
 
           const isVerticalExit = exitSide === 'top' || exitSide === 'bottom';
           const startP = pointOnSide(exitSide, 'mid', fx, fy, fromOffsets);
@@ -1464,6 +1568,9 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
           if (!isVerticalExit && exitSide === 'left'  && stepX <= (fCellLeft  + 0.8) && stepX >= (fCellLeft  - 1.2)) { stepX = fCellLeft  - 1.8; }
           if (isVerticalExit  && exitSide === 'bottom'&& stepY >= (fCellBot   - 0.8) && stepY <= (fCellBot   + 1.2)) { stepY = fCellBot   + 1.8; }
           if (isVerticalExit  && exitSide === 'top'   && stepY <= (fCellTop   + 0.8) && stepY >= (fCellTop   - 1.2)) { stepY = fCellTop   - 1.8; }
+          // Cegah garis keluar horizontal menembus tepi kiri area Pelaksana
+          // (masuk kolom Kegiatan) — khusus decision di kolom paling kiri.
+          if (!isVerticalExit && stepX < pelaksanaLeftX + 1.0) stepX = pelaksanaLeftX + 1.0;
 
           doc.setPage(from.page);
           setLineStyle();
@@ -1478,33 +1585,74 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
             const minSafeX = fCLeft - 5.2;
             if (lx > maxSafeX) lx = maxSafeX;
             if (lx < minSafeX) lx = minSafeX;
-            ly = startP.y + 3.5;
+            ly = startP.y + (isBackward ? -3.5 : 3.5);
+            // Jika label jatuh ke kolom Kegiatan (kiri area Pelaksana), pindahkan
+            // ke atas garis keluar di dalam kolom Pelaksana paling kiri.
+            if (lx < pelaksanaLeftX + 1.0) {
+              lx = pelaksanaLeftX + 3.0;
+              ly = startP.y + (isBackward ? -4.5 : 4.5);
+            }
           } else {
             lx = startP.x + 5.5;
-            ly = startP.y + 1.2;
+            ly = startP.y + (isBackward ? -1.2 : 1.2);
             const maxSafeY = fCBot - 1.2;
             if (ly > maxSafeY) ly = maxSafeY;
           }
           drawBranchLabel(branch.label, lx, ly, 'exact');
 
           doc.line(startP.x, startP.y, stepX, stepY);
-          const laneY = Math.min(stepY, fromCellBottom - 2);
-          doc.line(stepX, stepY, stepX, laneY);
-          const crossTargetX = exitSide === 'left' || (exitSide !== 'right' && targetRoleIdx < sourceRoleIdx)
-            ? Math.min(stepX, tx + 5)
-            : Math.max(stepX, tx - 5);
-          if (Math.abs(stepX - crossTargetX) > 0.1) {
-            doc.line(stepX, laneY, crossTargetX, laneY);
+          if (isBackward) {
+            // Lintas halaman MUNDUR (mis. Kegiatan 11 -> 9): cermin dari koneksi MAJU.
+            // Koneksi maju: keluar di TEPI BAWAH baris sumber -> masuk di TEPI ATAS baris
+            // target. Untuk arah mundur dibalik: keluar di TEPI ATAS baris sumber, belok
+            // horizontal sejajar kolom target, lalu pada halaman target masuk dari TEPI
+            // BAWAH baris target menuju sisi bawah shape. Dengan konvensi ini garis tidak
+            // menggantung di tengah halaman dan tidak memotong baris kegiatan lain.
+            // Titik masuk memakai slot sisi "bottom" agar tidak menumpuk dengan garis
+            // sekuensial yang keluar dari titik tengah bawah shape yang sama.
+            const entryPoint = pointOnSide('bottom', targetEntrySlot, tx, ty, targetOffsets);
+            const entryX = entryPoint.x;
+            const exitLaneY = Math.min(stepY - 1.0, fromCellTop + 2.0);
+            doc.line(stepX, stepY, stepX, exitLaneY);
+            if (Math.abs(entryX - stepX) > 0.1) {
+              doc.line(stepX, exitLaneY, entryX, exitLaneY);
+            }
+            doc.line(entryX, exitLaneY, entryX, fromCellTop);
+            doc.setPage(to.page);
+            setLineStyle();
+            // Titik awal segmen masuk di halaman target memakai TEPI BAWAH area tabel
+            // pada halaman itu (bukan tepi bawah baris target) agar garis tampak
+            // menyambung dari batas halaman seperti konvensi koneksi MAJU. Bila baris
+            // target kebetulan baris terakhir halaman, nilainya sama dengan toCellBottom.
+            let pageContentBottom = 0;
+            for (const cell of Object.values(cellCoordinates)) {
+              if (cell && cell.page === to.page) {
+                pageContentBottom = Math.max(pageContentBottom, cell.y + cell.h);
+              }
+            }
+            if (pageContentBottom <= 0) pageContentBottom = toCellBottom;
+            const preShapeY = targetBottom + 3.2;
+            const entryStartY = Math.max(pageContentBottom, preShapeY + 0.5);
+            doc.line(entryX, entryStartY, entryX, preShapeY);
+            doc.line(entryX, preShapeY, entryX, targetBottom - ARROW_PENETRATE_MM);
+            drawArrow(entryX, targetBottom - ARROW_PENETRATE_MM, 'up');
+          } else {
+            const laneY = Math.min(stepY, fromCellBottom - 2);
+            doc.line(stepX, stepY, stepX, laneY);
+            const crossTargetX = exitSide === 'left' || (exitSide !== 'right' && targetRoleIdx < sourceRoleIdx)
+              ? Math.min(stepX, tx + 5)
+              : Math.max(stepX, tx - 5);
+            if (Math.abs(stepX - crossTargetX) > 0.1) {
+              doc.line(stepX, laneY, crossTargetX, laneY);
+            }
+            doc.line(crossTargetX, laneY, crossTargetX, fromCellBottom);
+            doc.setPage(to.page);
+            setLineStyle();
+            const preShapeY = targetTop - 3.2;
+            doc.line(tx, toCellTop, tx, preShapeY);
+            doc.line(tx, preShapeY, tx, targetTop + ARROW_PENETRATE_MM);
+            drawArrow(tx, targetTop + ARROW_PENETRATE_MM, 'down');
           }
-          doc.line(crossTargetX, laneY, crossTargetX, fromCellBottom);
-
-          doc.setPage(to.page);
-          setLineStyle();
-          const enterX = Math.abs(tx - crossTargetX) < 0.1 ? tx : tx;
-          const preShapeY = targetTop - 3.2;
-          doc.line(enterX, toCellTop, enterX, preShapeY);
-          doc.line(enterX, preShapeY, enterX, targetTop + ARROW_PENETRATE_MM);
-          drawArrow(enterX, targetTop + ARROW_PENETRATE_MM, 'down');
         });
       }
     });
@@ -1514,8 +1662,8 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
   drawCrossPageFlow();
 };
 
-drawPageOne();
-drawActivityTableAndFlows();
+const coverEndY = drawPageOne();
+drawActivityTableAndFlows(coverEndY);
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, Buffer.from(doc.output('arraybuffer')));

@@ -16,7 +16,7 @@
     "src": "node_modules/@fortawesome/fontawesome-free/webfonts/fa-v4compatibility.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-7ZgYtC3s.css",
+    "file": "assets/app-BjT9neua.css",
     "name": "app",
     "names": [
       "app.css"
@@ -47,7 +47,7 @@
     "src": "resources/img/logo-bps.png"
   },
   "resources/js/app.js": {
-    "file": "assets/app-_swCgE72.js",
+    "file": "assets/app-0Vfi_4a8.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

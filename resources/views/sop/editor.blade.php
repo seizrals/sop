@@ -70,6 +70,18 @@
 @endphp
 
 @section('content')
+    <style>
+        .activity-toolbar { opacity: 0; transform: translateY(-2px); pointer-events: none; transition: opacity .15s ease, transform .15s ease; }
+        .activity-item:hover .activity-toolbar,
+        .activity-item.is-active .activity-toolbar { opacity: 1; transform: none; pointer-events: auto; }
+        .activity-insert-btn { opacity: 0; transition: opacity .15s ease; }
+        .activity-insert:hover .activity-insert-btn { opacity: 1; }
+        .activity-insert:hover .activity-insert-line { background-color: rgb(147 197 253); }
+        .activity-item.is-dragging { opacity: .45; }
+        .activity-item.is-drop-target { box-shadow: 0 0 0 2px rgb(96 165 250); }
+        .activity-drag-handle { cursor: grab; }
+        .activity-drag-handle:active { cursor: grabbing; }
+    </style>
     <form
         method="POST"
         action="{{ $isEdit ? route('sop.update', $document) : route('sop.store', [$team, $activity]) }}"
@@ -85,18 +97,21 @@
         <input type="hidden" name="executors_json" id="executors_json">
         <input type="hidden" name="activities_json" id="activities_json">
 
-        @if ($isEdit)
-            <section class="overflow-hidden rounded-[32px] border border-blue-200 bg-[linear-gradient(180deg,#eff6ff_0%,#ffffff_100%)] p-6 shadow-[0_20px_45px_-30px_rgba(37,99,235,0.45)]">
-                <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-blue-700">SOP Yang Sedang Dibuka</p>
-                        <h3 class="mt-2 text-xl font-bold text-slate-900">{{ $document->title ?: 'SOP Tanpa Judul' }}</h3>
-                        <p class="mt-2 text-sm leading-6 text-slate-600">
-                            Nomor SOP: <span class="font-semibold text-slate-900">{{ $document->sop_number ?: '-' }}</span>
-                            | Kegiatan: <span class="font-semibold text-slate-900">{{ $activity->name }}</span>
-                        </p>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
+        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+            <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">{{ $team->display_name }} / {{ $activity->name }}</p>
+                    <h3 class="mt-2 text-2xl font-bold leading-tight text-slate-900">{{ $isEdit ? ($document->title ?: 'SOP Tanpa Judul') : 'Buat SOP Baru' }}</h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-500">
+                        @if ($isEdit)
+                            Nomor SOP: <span class="font-semibold text-slate-700">{{ $document->sop_number ?: '-' }}</span>
+                            <span class="mx-1.5 text-slate-300">•</span>
+                        @endif
+                        Lengkapi identitas SOP dan uraian kegiatan sesuai format dokumen SOP BPS.
+                    </p>
+                </div>
+                @if ($isEdit)
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] {{ $statusClass[$document->status] ?? 'border-slate-200 bg-slate-50 text-slate-700' }}">
                             {{ strtoupper($statusLabel[$document->status] ?? $document->status ?? 'draft') }}
                         </span>
@@ -106,53 +121,50 @@
                             </span>
                         @endif
                     </div>
-                </div>
-            </section>
-        @endif
-
-        <div class="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">{{ $team->display_name }} / {{ $activity->name }}</p>
-                <h3 class="mt-2 text-2xl font-bold text-slate-900">{{ $isEdit ? 'Edit SOP' : 'Buat SOP Baru' }}</h3>
-                <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">Lengkapi identitas SOP dan uraian kegiatan sesuai format dokumen SOP BPS.</p>
+                @endif
             </div>
 
-            <div class="grid gap-3 xl:min-w-[720px] xl:grid-cols-3">
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="template-loader">Load Template</label>
-                    <select id="template-loader" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
-                        <option value="">Pilih template</option>
-                        @foreach ($templateCollection as $template)
-                            <option value="{{ $template->id }}">{{ $template->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="replace-search">Replace Text</label>
-                    <input id="replace-search" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" placeholder="Teks yang dicari">
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="replace-with">Pengganti</label>
-                    <div class="flex gap-2">
-                        <input id="replace-with" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" placeholder="Teks pengganti">
-                        <button class="inline-flex shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100" type="button" id="replace-button">Replace</button>
+            <div class="mt-5 flex flex-col gap-3 xl:flex-row xl:items-end">
+                <div class="grid flex-1 gap-3 sm:grid-cols-3">
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="template-loader">Load Template</label>
+                        <select id="template-loader" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                            <option value="">Pilih template</option>
+                            @foreach ($templateCollection as $template)
+                                <option value="{{ $template->id }}">{{ $template->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="replace-search">Replace Text</label>
+                        <input id="replace-search" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" placeholder="Teks yang dicari">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="replace-with">Pengganti</label>
+                        <div class="flex gap-2">
+                            <input id="replace-with" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" placeholder="Teks pengganti">
+                            <button class="inline-flex shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100" type="button" id="replace-button">Replace</button>
+                        </div>
                     </div>
                 </div>
+                <div class="flex flex-wrap gap-2 xl:shrink-0">
+                    <button
+                        type="button"
+                        class="inline-flex items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-600 hover:text-white disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-blue-100 disabled:bg-blue-100 disabled:text-blue-500"
+                        id="preview-download-button"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 21h16"></path></svg>
+                        <span id="preview-download-label">Unduh PDF</span>
+                    </button>
+                    <a href="{{ route('sop.activity', [$team, $activity]) }}" class="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="m15 18-6-6 6-6"></path></svg>
+                        Kembali ke Daftar SOP
+                    </a>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <div class="flex flex-wrap gap-3">
-            <button
-                type="button"
-                class="inline-flex items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-600 hover:text-white disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-blue-100 disabled:bg-blue-100 disabled:text-blue-500"
-                id="preview-download-button"
-            >
-                <span id="preview-download-label">Unduh PDF</span>
-            </button>
-            <a href="{{ route('sop.activity', [$team, $activity]) }}" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Kembali ke Daftar SOP</a>
-        </div>
-
-        <section class="sticky top-4 z-20 rounded-[32px] border border-white/70 bg-white/90 p-4 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+        <section class="sticky top-[4.5rem] z-20 rounded-[32px] border border-white/70 bg-white/90 p-4 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur lg:top-[9.75rem]">
             <div class="grid gap-3 md:grid-cols-2">
                 <button
                     type="button"
@@ -290,94 +302,12 @@
         </div>
 
         <div id="activity-step" class="step-panel hidden space-y-6">
-            <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_430px]">
+            <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]">
                 <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
                     <div>
                         <h3 class="mt-2 text-xl font-bold text-slate-900">Uraian Kegiatan</h3>
                         <p class="mt-2 text-sm leading-6 text-slate-500">Susun langkah kegiatan SOP, pilih pelaksana dari daftar yang tersedia, lalu cek hasilnya langsung pada preview di samping.</p>
                     </div>
-                <section class="mt-6 rounded-[32px] border border-slate-200/70 bg-white p-6 shadow-[0_18px_50px_-35px_rgba(15,23,42,0.25)]">
-                    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-3">
-                                <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_10px_25px_-10px_rgba(37,99,235,0.7)]">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                </div>
-                                <div>
-                                    <p class="text-xs font-semibold uppercase tracking-[0.28em] text-blue-700">Master Pelaksana SOP</p>
-                                    <h3 class="mt-1 text-lg font-bold text-slate-900">Daftar Peran / Jabatan Pelaksana</h3>
-                                    <p class="mt-4 max-w-2xl text-sm leading-6 text-slate-500">
-                                        Ikuti langkah berikut ini agar tidak ada duplikasi pelaksana.
-                                    </p>
-                                </div>
-                                {{-- <span id="master-executor-count-badge" class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">0 pelaksana</span> --}}
-                            </div>
-                            <div class="mt-4 grid gap-3 text-[11px] font-semibold sm:grid-cols-3">
-                                <div class="flex items-center gap-2 rounded-2xl border border-blue-200/60 bg-blue-50/60 px-3 py-2 text-blue-800">
-                                    <span class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white">1</span>
-                                    <span>Cari dulu nama pelaksana di kolom bawah</span>
-                                </div>
-                                <div class="flex items-center gap-2 rounded-2xl border border-amber-200/60 bg-amber-50/60 px-3 py-2 text-amber-800">
-                                    <span class="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white">2</span>
-                                    <span>Klik hasil pencarian untuk memakai</span>
-                                </div>
-                                <div class="flex items-center gap-2 rounded-2xl border border-emerald-200/60 bg-emerald-50/60 px-3 py-2 text-emerald-800">
-                                    <span class="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white">3</span>
-                                    <span>Jika belum ada → Simpan Pelaksana</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="w-full shrink-0 rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white px-5 py-4 lg:w-[300px]">
-                            <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                                <span>Status</span>
-                                <span class="text-emerald-600">● Aktif</span>
-                            </div>
-                            <button type="button" id="master-executor-open-modal-direct" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 9h6v6H9z"/></svg>
-                                Lihat Semua Pelaksana
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-                        <div class="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_10px_35px_-30px_rgba(15,23,42,0.25)]">
-                            <div class="flex items-center justify-between">
-                                <label class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="master-executor-input">Tambah / Cari Pelaksana</label>
-                            </div>
-                            <div class="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                                <div class="relative">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-                                    <input
-                                        id="master-executor-input"
-                                        class="w-full rounded-2xl border border-slate-200 bg-white pl-11 pr-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
-                                        autocomplete="off"
-                                        placeholder="Cari pelaksana: Ketua Tim, PCS, PMS, dll."
-                                    >
-                                    <div id="master-executor-menu" class="absolute z-20 mt-2 hidden max-h-64 w-full overflow-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.35)]"></div>
-                                </div>
-                                <button type="button" id="add-master-executor-button" class="inline-flex h-[50px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-[0_15px_30px_-12px_rgba(37,99,235,0.7)] transition hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98]">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                                    Simpan Pelaksana
-                                </button>
-                            </div>
-                            <div id="master-executor-feedback" class="mt-4 hidden rounded-2xl px-4 py-3 text-sm font-medium"></div>
-                        </div>
-
-                        <div class="rounded-3xl border border-slate-200/70 bg-gradient-to-br from-blue-50/60 via-white to-white p-5 shadow-[0_10px_35px_-30px_rgba(37,99,235,0.25)]">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-700">Tersimpan</p>
-                                    <p class="mt-1 text-[13px] text-slate-500">Daftar pelaksana yang sudah tersimpan</p>
-                                </div>
-                                <div id="master-executor-pill-total" class="inline-flex h-9 w-auto items-center gap-1 rounded-full border border-blue-200 bg-white px-3 text-xs font-bold text-blue-700 shadow-sm">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
-                                    <span id="master-executor-total-text">0</span>
-                                </div>
-                            </div>
-                            <div class="mt-4 rounded-2xl border border-blue-200/70 bg-white/90 p-3" id="master-executor-chips"></div>
-                        </div>
-                    </div>
-                </section>
                     <div id="activity-rows" class="mt-6 space-y-5"></div>
                     <div class="mt-6 flex justify-center">
                         <button type="button" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800" id="add-activity-row">Tambah Kegiatan</button>
@@ -385,14 +315,63 @@
                 </section>
 
                 <aside class="xl:block">
-                    <section class="sticky top-28 overflow-hidden rounded-[32px] border border-white/70 bg-white/90 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
-                        <div class="border-b border-slate-200 px-5 py-4">
-                            <p class="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">Preview Tabel PDF</p>
-                            <h3 class="mt-1 text-lg font-bold text-slate-900">Tabel Uraian Kegiatan</h3>
-                            <p class="mt-2 text-sm leading-6 text-slate-500">Preview ini menampilkan tabel keluaran PDF dari isian yang sedang Anda susun.</p>
-                        </div>
-                        <div id="activity-preview" class="max-h-[72vh] overflow-auto px-5 py-5"></div>
-                    </section>
+                    <div class="space-y-6 xl:sticky xl:top-[18.5rem] xl:max-h-[calc(100vh-20.5rem)] xl:overflow-y-auto xl:overflow-x-hidden xl:px-2">
+                        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/90 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+                            <div class="border-b border-slate-200 px-5 py-4">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex min-w-0 items-center gap-3">
+                                        <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="text-[11px] font-semibold uppercase tracking-[0.25em] text-blue-700">Master Pelaksana</p>
+                                            <h3 class="truncate text-base font-bold text-slate-900">Daftar Pelaksana SOP</h3>
+                                        </div>
+                                    </div>
+                                    <button type="button" id="master-executor-open-modal-direct" class="inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 9h6v6H9z"/></svg>
+                                        Lihat Semua
+                                    </button>
+                                </div>
+                                <div class="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                                    <div class="relative">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                                        <input
+                                            id="master-executor-input"
+                                            class="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
+                                            autocomplete="off"
+                                            placeholder="Cari pelaksana: Ketua Tim, PCS, PMS, dll."
+                                        >
+                                        <div id="master-executor-menu" class="absolute z-20 mt-2 hidden max-h-64 w-full overflow-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.35)]"></div>
+                                    </div>
+                                    <button type="button" id="add-master-executor-button" class="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_15px_30px_-12px_rgba(37,99,235,0.7)] transition hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98]">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                                        Simpan
+                                    </button>
+                                </div>
+                                <div id="master-executor-feedback" class="mt-3 hidden rounded-2xl px-4 py-3 text-sm font-medium"></div>
+                            </div>
+                            <div class="px-5 py-4">
+                                <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                                    <span>Tersimpan</span>
+                                    <span id="master-executor-pill-total" class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-xs font-bold text-blue-700">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+                                        <span id="master-executor-total-text">0</span>
+                                    </span>
+                                </div>
+                                <div class="mt-3 max-h-36 overflow-auto rounded-2xl border border-blue-200/70 bg-white/90 p-3" id="master-executor-chips"></div>
+                            </div>
+                        </section>
+
+                        <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/90 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+                            <div class="border-b border-slate-200 px-5 py-4">
+                                <p class="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">Preview Tabel PDF</p>
+                                <h3 class="mt-1 text-lg font-bold text-slate-900">Tabel Uraian Kegiatan</h3>
+                                <p class="mt-2 text-sm leading-6 text-slate-500">Preview ini menampilkan tabel keluaran PDF dari isian yang sedang Anda susun.</p>
+                            </div>
+                            <div id="activity-preview" class="h-[46vh] min-h-[200px] max-h-[85vh] resize-y overflow-auto px-5 py-5"></div>
+                        </section>
+                    </div>
                 </aside>
             </div>
         </div>
@@ -570,7 +549,6 @@
             const areaClass = 'min-h-28 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100';
             const labelClass = 'mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500';
             const subtleButtonClass = 'inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50';
-            const dangerButtonClass = 'inline-flex items-center justify-center rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100';
             const nodeArrowClass = 'flex h-10 w-10 items-center justify-center self-center text-slate-300';
             const stepActive = ['bg-slate-900', 'text-white', 'shadow-lg', 'shadow-slate-900/10'];
             const stepInactive = ['border', 'border-slate-200', 'bg-slate-50', 'text-slate-600', 'hover:bg-slate-100'];
@@ -1224,7 +1202,7 @@
                             <div class="min-w-[220px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                                 <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
                                     <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Node ${nodeIndex + 1}</p>
-                                    <button type="button" class="inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-red-600 transition hover:bg-red-100" data-remove-node="${index}" data-node-index="${nodeIndex}">Hapus</button>
+                                    <button type="button" title="Hapus node" aria-label="Hapus node" class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100" data-remove-node="${index}" data-node-index="${nodeIndex}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
                                 </div>
                                 <div class="mt-3 flex flex-col gap-3">
                                     ${shapeMarkup}
@@ -1291,17 +1269,37 @@
                         return `${card}<div class="${nodeArrowClass}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 12H19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13 6L19 12L13 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
                     }).join('') || '<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-500">Belum ada node pada kegiatan ini. Tambahkan node sesuai urutan alur.</div>';
 
+                    const collapsed = row._collapsed === true;
                     const wrapper = document.createElement('div');
-                    wrapper.className = 'rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] p-5';
+                    wrapper.className = 'activity-item rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] shadow-sm';
+                    wrapper.dataset.activityIndex = String(index);
                     wrapper.innerHTML = `
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-700">Langkah ${index + 1}</p>
-                                <h4 class="mt-1 text-lg font-semibold text-slate-900">Kegiatan SOP</h4>
+                        <div class="activity-header flex items-start justify-between gap-3 px-5 py-4">
+                            <div class="flex items-start gap-3">
+                                <span class="activity-drag-handle mt-1 inline-flex text-slate-300 transition hover:text-slate-500" title="Tarik untuk memindah kegiatan" draggable="true" data-drag-handle="${index}">
+                                    <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                                </span>
+                                <button type="button" title="${collapsed ? 'Buka kegiatan' : 'Tutup kegiatan'}" aria-label="Buka atau tutup kegiatan" class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100" data-collapse-row="${index}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 transition-transform ${collapsed ? '-rotate-90' : ''}"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                <div class="select-none">
+                                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-700">Langkah ${index + 1}</p>
+                                    <h4 class="mt-1 max-w-[42ch] truncate text-lg font-semibold text-slate-900" data-row-title="${index}">${escapeHtml(row.name || 'Kegiatan SOP')}</h4>
+                                </div>
                             </div>
-                            <button type="button" class="${dangerButtonClass}" data-remove-row="${index}">Hapus</button>
+                            <div class="activity-toolbar flex items-center gap-1.5">
+                                <button type="button" title="Naikkan kegiatan" aria-label="Naikkan kegiatan" class="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40" data-move-row="${index}" data-move-dir="up" ${index === 0 ? 'disabled' : ''}>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                                </button>
+                                <button type="button" title="Turunkan kegiatan" aria-label="Turunkan kegiatan" class="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40" data-move-row="${index}" data-move-dir="down" ${index === activities.length - 1 ? 'disabled' : ''}>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                                </button>
+                                <button type="button" title="Hapus kegiatan" aria-label="Hapus kegiatan" class="flex h-8 w-8 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100" data-remove-row="${index}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                </button>
+                            </div>
                         </div>
-                        <div class="mt-4 grid gap-4">
+                        <div class="activity-body grid gap-4 px-5 pb-5 ${collapsed ? 'hidden' : ''}">
                             <div>
                                 <label class="${labelClass}">Nama Kegiatan</label>
                                 <textarea class="${areaClass}" data-row-name="${index}" placeholder="Uraian kegiatan">${row.name || ''}</textarea>
@@ -1335,6 +1333,93 @@
                     `;
 
                     activityRows.appendChild(wrapper);
+
+                    const insertion = document.createElement('div');
+                    insertion.className = 'activity-insert group relative flex items-center justify-center py-1';
+                    insertion.innerHTML = `
+                        <div class="activity-insert-line h-px w-full bg-slate-200 transition-colors"></div>
+                        <button type="button" data-insert-row="${index + 1}" class="activity-insert-btn absolute inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Tambah kegiatan di sini
+                        </button>
+                    `;
+                    activityRows.appendChild(insertion);
+                });
+
+                activityRows.querySelectorAll('[data-insert-row]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        activities.splice(Number(button.dataset.insertRow), 0, emptyActivity());
+                        renderAll();
+                    });
+                });
+
+                activityRows.querySelectorAll('[data-collapse-row]').forEach((el) => {
+                    el.addEventListener('click', () => {
+                        const idx = Number(el.dataset.collapseRow);
+                        if (!activities[idx]) return;
+                        activities[idx]._collapsed = !(activities[idx]._collapsed === true);
+                        renderAll();
+                    });
+                });
+
+                activityRows.querySelectorAll('[data-move-row]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        const idx = Number(button.dataset.moveRow);
+                        const dir = button.dataset.moveDir;
+                        const target = dir === 'up' ? idx - 1 : idx + 1;
+                        if (target < 0 || target >= activities.length) return;
+                        const [moved] = activities.splice(idx, 1);
+                        activities.splice(target, 0, moved);
+                        renderAll();
+                    });
+                });
+
+                let dragFrom = null;
+                activityRows.querySelectorAll('[data-drag-handle]').forEach((handle) => {
+                    const item = handle.closest('.activity-item');
+                    if (!item) return;
+                    handle.addEventListener('dragstart', (e) => {
+                        dragFrom = Number(handle.dataset.dragHandle);
+                        item.classList.add('is-dragging');
+                        e.dataTransfer.effectAllowed = 'move';
+                        if (e.dataTransfer.setData) e.dataTransfer.setData('text/plain', String(dragFrom));
+                    });
+                    handle.addEventListener('dragend', () => {
+                        item.classList.remove('is-dragging');
+                        activityRows.querySelectorAll('.activity-item').forEach((n) => n.classList.remove('is-drop-target'));
+                        dragFrom = null;
+                    });
+                });
+
+                activityRows.querySelectorAll('.activity-item').forEach((item) => {
+                    item.addEventListener('dragover', (e) => {
+                        if (dragFrom === null) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        item.classList.add('is-drop-target');
+                    });
+                    item.addEventListener('dragleave', () => {
+                        item.classList.remove('is-drop-target');
+                    });
+                    item.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        item.classList.remove('is-drop-target');
+                        if (dragFrom === null) return;
+                        const to = Number(item.dataset.activityIndex);
+                        if (to === dragFrom) { dragFrom = null; return; }
+                        const [moved] = activities.splice(dragFrom, 1);
+                        activities.splice(to, 0, moved);
+                        dragFrom = null;
+                        renderAll();
+                    });
+                    item.addEventListener('click', (e) => {
+                        if (e.target.closest('button')) return;
+                        if (!e.target.closest('.activity-header')) return;
+                        activityRows.querySelectorAll('.activity-item').forEach((n) => {
+                            if (n !== item) n.classList.remove('is-active');
+                        });
+                        item.classList.toggle('is-active');
+                    });
                 });
 
                 activityRows.querySelectorAll('[data-remove-row]').forEach((button) => {
@@ -1377,6 +1462,8 @@
                 activityRows.querySelectorAll('[data-row-name]').forEach((input) => {
                     input.addEventListener('input', () => {
                         activities[Number(input.dataset.rowName)].name = input.value;
+                        const titleEl = activityRows.querySelector(`[data-row-title="${input.dataset.rowName}"]`);
+                        if (titleEl) titleEl.textContent = input.value || 'Kegiatan SOP';
                         serialize();
                     });
                 });

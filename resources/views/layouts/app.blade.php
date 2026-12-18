@@ -19,7 +19,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased text-slate-800">
-        <div x-data="{ sidebarOpen: false }" class="relative min-h-screen overflow-hidden bg-[linear-gradient(180deg,#d6e0ee_0%,#e0e8f1_34%,#dae3ee_100%)]">
+        <div x-data="{ sidebarOpen: false }" class="relative min-h-screen overflow-clip bg-[linear-gradient(180deg,#d6e0ee_0%,#e0e8f1_34%,#dae3ee_100%)]">
             <div class="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(circle_at_top,rgba(30,64,175,0.12),transparent_58%)]"></div>
             <div class="pointer-events-none absolute left-[-8rem] top-16 h-72 w-72 rounded-full bg-cyan-300/18 blur-3xl"></div>
             <div class="pointer-events-none absolute right-[-8rem] top-40 h-80 w-80 rounded-full bg-blue-400/14 blur-3xl"></div>

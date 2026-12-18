@@ -36,8 +36,10 @@ class SopController extends Controller
     public function team(Request $request, Team $team): View
     {
         $perPage = 10;
+        $search = trim((string) $request->query('q', ''));
+
         $activities = $team->activities()
-            ->withCount('sopDocuments')
+            ->when(filled($search), fn ($query) => $query->where('name', 'like', '%' . $search . '%'))
             ->orderBy('name')
             ->paginate($perPage)
             ->withQueryString();
@@ -46,7 +48,45 @@ class SopController extends Controller
             'pageTitle' => 'SOP',
             'team' => $team,
             'activities' => $activities,
+            'search' => $search,
+            'activityMetrics' => $this->activitySopMetrics($activities->pluck('id')->all()),
         ]);
+    }
+
+    /**
+     * Hitung jumlah SOP unik (riwayat revisi dihitung 1) dan jumlah yang belum disahkan
+     * untuk setiap kegiatan yang sedang ditampilkan.
+     *
+     * @param  array<int, int|string>  $activityIds
+     * @return array<int|string, array{total: int, pending: int}>
+     */
+    private function activitySopMetrics(array $activityIds): array
+    {
+        if ($activityIds === []) {
+            return [];
+        }
+
+        $documents = SopDocument::query()
+            ->whereIn('team_activity_id', $activityIds)
+            ->get(['id', 'team_activity_id', 'root_document_id', 'status', 'signed_file_path']);
+
+        $metrics = [];
+
+        foreach ($documents->groupBy('team_activity_id') as $activityId => $rows) {
+            $families = $rows->groupBy(fn (SopDocument $document) => $document->root_document_id ?: $document->id);
+
+            $total = $families->count();
+            $ratified = $families->filter(function ($family) {
+                return $family->contains(fn (SopDocument $document) => $document->status === 'final' && filled($document->signed_file_path));
+            })->count();
+
+            $metrics[$activityId] = [
+                'total' => $total,
+                'pending' => $total - $ratified,
+            ];
+        }
+
+        return $metrics;
     }
 
     public function storeActivity(Request $request, Team $team): RedirectResponse
@@ -534,7 +574,7 @@ class SopController extends Controller
     {
         abort_unless((int) $activity->team_id === (int) $team->id, 404);
 
-        $validated = $request->validate($this->documentValidationRules());
+        $validated = $request->validate($this->documentValidationRules($request));
         $document = new SopDocument();
         $this->fillDocumentFromValidated($document, $validated, $team, $activity);
         $filePath = $this->sopPdfGenerator->generate(
