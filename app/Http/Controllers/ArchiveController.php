@@ -44,7 +44,6 @@ class ArchiveController extends Controller
                 $displayYear = $matches[1] ?? $document->year;
                 $updatedAt = $document->updated_at?->timestamp ?? $document->created_at?->timestamp ?? 0;
                 $updaterName = $document->updater?->name ?? $document->creator?->name ?? '-';
-                $updaterInitials = str($updaterName)->trim()->explode(' ')->filter()->take(2)->map(fn ($p) => str($p)->substr(0, 1)->upper())->implode('') ?: '-';
 
                 return [
                     'model' => $document,
@@ -59,7 +58,6 @@ class ArchiveController extends Controller
                     'group_key' => $document->root_document_id ?: $document->id,
                     'updated_at' => $updatedAt,
                     'updater_name' => $updaterName,
-                    'updater_initials' => $updaterInitials,
                     'signed_at' => $document->signed_at?->timestamp ?? 0,
                 ];
             })

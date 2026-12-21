@@ -57,12 +57,11 @@
         <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                 <div class="flex-1">
-                    <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">{{ $team->display_name }} / {{ $activity->name }}</p>
-                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Daftar SOP</h3>
+                    <h3 class="text-xl font-bold text-slate-900 sm:text-2xl">Daftar SOP</h3>
                     <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Kelola SOP untuk kegiatan ini, lanjutkan draft yang masih dikerjakan, unduh dokumen, atau buat revisi baru saat diperlukan.</p>
                 </div>
                 <div class="flex flex-wrap items-center justify-end gap-3">
-                    <form method="GET" action="{{ route('sop.activity', [$team, $activity]) }}" class="flex-1 min-w-[280px] sm:min-w-[340px] max-w-md">
+                    <form method="GET" action="{{ route('sop.activity', [$team, $activity]) }}" class="w-full min-w-0 flex-1 sm:min-w-[340px] sm:max-w-md">
                         <div class="relative">
                             <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
                                 <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
@@ -170,12 +169,7 @@
                                         @endif
                                     </td>
                                     <td class="px-5 py-4 text-slate-700">
-                                        <div class="flex items-center gap-2">
-                                            <div class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
-                                                {{ str($document['updater_name'])->trim()->explode(' ')->filter()->take(2)->map(fn ($p) => str($p)->substr(0, 1)->upper())->implode('') ?: '-' }}
-                                            </div>
-                                            <span class="text-sm leading-5">{{ $document['updater_name'] }}</span>
-                                        </div>
+                                        <span class="text-sm leading-5">{{ $document['updater_name'] ?: '-' }}</span>
                                     </td>
                                     <td class="px-5 py-4 text-slate-500">{{ $document['year'] }}</td>
                                     <td class="px-5 py-4">
@@ -239,7 +233,7 @@
                                         @endif
                                     </td>
                                     <td class="px-5 py-4">
-                                        <div class="flex flex-wrap justify-center gap-2">
+                                        <div class="flex flex-nowrap items-center justify-center gap-2">
                                             @if ($document['status'] !== 'final')
                                                 <a href="{{ route('sop.edit', $document['model']) }}" class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50" title="Edit SOP">
                                                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -335,12 +329,7 @@
                                                                         </div>
                                                                     </td>
                                                                     <td class="px-4 py-3 text-slate-700">
-                                                                        <div class="flex items-center gap-2">
-                                                                            <div class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600">
-                                                                                {{ str($historyItem['updater_name'] ?? '-')->trim()->explode(' ')->filter()->take(2)->map(fn ($p) => str($p)->substr(0, 1)->upper())->implode('') ?: '-' }}
-                                                                            </div>
-                                                                            <span class="text-xs leading-5">{{ $historyItem['updater_name'] ?? '-' }}</span>
-                                                                        </div>
+                                                                        <span class="text-xs leading-5">{{ $historyItem['updater_name'] ?? '-' }}</span>
                                                                     </td>
                                                                     <td class="px-4 py-3 text-slate-500">{{ $historyItem['year'] }}</td>
                                                                     <td class="px-4 py-3">
@@ -380,7 +369,7 @@
                                                                         @endif
                                                                     </td>
                                                                     <td class="px-4 py-3">
-                                                                        <div class="flex flex-wrap justify-center gap-2">
+                                                                        <div class="flex flex-nowrap items-center justify-center gap-2">
                                                                             @if (($historyItem['status'] ?? 'draft') !== 'final')
                                                                                 <a href="{{ route('sop.edit', $historyItem['model']) }}" class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50" title="Edit SOP">
                                                                                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

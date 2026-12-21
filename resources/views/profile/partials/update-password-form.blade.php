@@ -10,7 +10,7 @@
         </p>
     </header>
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-8 space-y-6">
+    <form method="post" action="{{ route('password.update') }}" x-data="{ newPassword: '' }" class="mt-8 space-y-6">
         @csrf
         @method('put')
 
@@ -23,7 +23,8 @@
 
             <div>
                 <label for="update_password_password" class="mb-2 block text-sm font-semibold text-slate-700">{{ __('New Password') }}</label>
-                <input id="update_password_password" name="password" type="password" autocomplete="new-password" class="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-800 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" />
+                <input id="update_password_password" name="password" type="password" autocomplete="new-password" x-model="newPassword" class="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-800 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" />
+                <x-password-requirements value="newPassword" />
                 <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2 text-xs text-rose-600" />
             </div>
 

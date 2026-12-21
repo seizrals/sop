@@ -56,13 +56,13 @@
         </section>
 
         <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
-            <div class="flex items-center justify-between">
-                <div>
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Kelola Tim</p>
                     <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Daftar Tim Pengelola SOP</h3>
                     <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Kelola nama tim, keterangan, dan status tim pengelola dokumen SOP BPS Kabupaten Gorontalo Utara.</p>
                 </div>
-                <div class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-blue-700 backdrop-blur">
+                <div class="inline-flex shrink-0 rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-blue-700 backdrop-blur">
                     <i class="fa-solid fa-water mr-2"></i>
                     {{ $teams->count() }} Tim
                 </div>

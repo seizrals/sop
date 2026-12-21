@@ -174,14 +174,14 @@
                 <div x-data="{ selected: {{ (int) $firstTeamId }} }" class="relative">
                     {{-- Poni: bar menu yang menggantung di tepi atas card --}}
                     <div class="relative z-20 flex justify-center px-3">
-                        <div class="flex flex-wrap items-center justify-center gap-1 rounded-full bg-white p-1.5 shadow-[0_26px_55px_-28px_rgba(6,10,25,0.8)] ring-1 ring-slate-200/80">
+                        <div class="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-[26px] bg-white p-1.5 shadow-[0_26px_55px_-28px_rgba(6,10,25,0.8)] ring-1 ring-slate-200/80 sm:rounded-full">
                             @foreach ($monitoring as $row)
                                 @php $teamId = (int) $row['team']->id; @endphp
                                 <button
                                     type="button"
                                     x-on:click="selected = {{ $teamId }}"
                                     :class="selected === {{ $teamId }} ? 'bg-[linear-gradient(135deg,#0ea5e9_0%,#4f46e5_100%)] text-white shadow-[0_16px_32px_-16px_rgba(37,99,235,0.95)]' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'"
-                                    class="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition"
+                                    class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition sm:px-5 sm:py-2.5 sm:text-sm"
                                 >
                                     <span>{{ $row['team']->display_name }}</span>
                                     <span :class="selected === {{ $teamId }} ? 'bg-white/30 text-white' : 'bg-slate-200 text-slate-600'" class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[11px] font-bold transition">{{ $row['pending'] }}</span>
@@ -191,7 +191,7 @@
                     </div>
 
                     {{-- Badan card: dasar biru + tekstur laut transparan tipis --}}
-                    <div class="relative z-10 -mt-7 overflow-hidden rounded-[32px] bg-[linear-gradient(150deg,#0b1c3f_0%,#12275c_56%,#17327a_100%)] px-5 pb-6 pt-14 shadow-[0_45px_110px_-55px_rgba(6,10,25,0.75)]">
+                    <div class="relative z-10 -mt-3 overflow-hidden rounded-[32px] bg-[linear-gradient(150deg,#0b1c3f_0%,#12275c_56%,#17327a_100%)] px-4 pb-6 pt-11 shadow-[0_45px_110px_-55px_rgba(6,10,25,0.75)] sm:-mt-7 sm:px-5 sm:pt-14">
                         <div class="pointer-events-none absolute inset-0 opacity-20" style="background-image: url('{{ $lautCard }}'); background-size: cover; background-position: center;"></div>
 
                         <div class="relative">

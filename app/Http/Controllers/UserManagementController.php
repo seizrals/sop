@@ -6,6 +6,7 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class UserManagementController extends Controller
@@ -29,8 +30,8 @@ class UserManagementController extends Controller
             'position' => ['nullable', 'string', 'max:255'],
             'team_id' => ['nullable', 'exists:teams,id'],
             'role' => ['required', 'in:admin,ketua_tim,anggota_tim,kepala'],
-            'password' => ['required', 'string', 'min:8'],
-        ]);
+            'password' => ['required', 'string', Password::defaults()],
+        ], $this->passwordMessages());
 
         User::create($validated);
 
@@ -48,8 +49,8 @@ class UserManagementController extends Controller
             'team_id' => ['nullable', 'exists:teams,id'],
             'role' => ['required', 'in:admin,ketua_tim,anggota_tim,kepala'],
             'is_active' => ['nullable', 'boolean'],
-            'password' => ['nullable', 'string', 'min:8'],
-        ]);
+            'password' => ['nullable', 'string', Password::defaults()],
+        ], $this->passwordMessages());
 
         if (! filled($validated['password'] ?? null)) {
             unset($validated['password']);
@@ -78,5 +79,21 @@ class UserManagementController extends Controller
         }
 
         return back()->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    /**
+     * Pesan validasi kata sandi dalam Bahasa Indonesia.
+     *
+     * @return array<string, string>
+     */
+    private function passwordMessages(): array
+    {
+        return [
+            'password.min' => 'Kata sandi minimal :min karakter.',
+            'password.mixed' => 'Kata sandi harus mengandung huruf besar dan huruf kecil.',
+            'password.letters' => 'Kata sandi harus mengandung huruf.',
+            'password.numbers' => 'Kata sandi harus mengandung angka.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+        ];
     }
 }

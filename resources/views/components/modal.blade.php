@@ -44,7 +44,7 @@ $maxWidth = [
     x-on:keydown.tab.prevent="$event.shiftKey || nextFocusable().focus()"
     x-on:keydown.shift.tab.prevent="prevFocusable().focus()"
     x-show="show"
-    class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 sm:px-0"
+    class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-4 py-6 sm:px-0"
     style="display: {{ $show ? 'flex' : 'none' }};"
 >
     <div
@@ -63,7 +63,7 @@ $maxWidth = [
 
     <div
         x-show="show"
-        class="relative z-10 mb-0 w-full sm:w-full {{ $maxWidth }} sm:mx-auto overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_35px_100px_-35px_rgba(15,23,42,0.55)] transform transition-all"
+        class="relative z-10 my-auto w-full sm:w-full {{ $maxWidth }} sm:mx-auto overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_35px_100px_-35px_rgba(15,23,42,0.55)] transform transition-all"
         x-transition:enter="ease-out duration-300"
         x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"

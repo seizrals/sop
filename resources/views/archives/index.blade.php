@@ -118,12 +118,7 @@
                                     <td class="px-5 py-4 text-slate-600">{{ $latest['team'] }}</td>
                                     <td class="px-5 py-4 text-slate-600">{{ $latest['activity'] }}</td>
                                     <td class="px-5 py-4 text-slate-700">
-                                        <div class="flex items-center gap-2">
-                                            <div class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
-                                                {{ $latest['updater_initials'] ?? '-' }}
-                                            </div>
-                                            <span class="text-sm leading-5">{{ $latest['updater_name'] ?? '-' }}</span>
-                                        </div>
+                                        <span class="text-sm leading-5">{{ $latest['updater_name'] ?? '-' }}</span>
                                     </td>
                                     <td class="px-5 py-4 text-slate-600">{{ $formatFinalDate($latest['model']) }}</td>
                                     <td class="px-5 py-4 text-center">
@@ -191,12 +186,7 @@
                                                                     </div>
                                                                 </td>
                                                                 <td class="px-4 py-3 text-slate-700">
-                                                                    <div class="flex items-center gap-2">
-                                                                        <div class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600">
-                                                                            {{ $historyRow['updater_initials'] ?? '-' }}
-                                                                        </div>
-                                                                        <span class="text-xs leading-5">{{ $historyRow['updater_name'] ?? '-' }}</span>
-                                                                    </div>
+                                                                    <span class="text-xs leading-5">{{ $historyRow['updater_name'] ?? '-' }}</span>
                                                                 </td>
                                                                 <td class="px-4 py-3 text-slate-600">{{ $formatFinalDate($historyRow['model']) }}</td>
                                                                 <td class="px-4 py-3 text-center">

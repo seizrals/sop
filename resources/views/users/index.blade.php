@@ -119,7 +119,7 @@
 
     {{-- Modal: Tambah Pengguna --}}
     <div
-        x-data="{ show: {{ old('form_context') === 'create' ? 'true' : 'false' }}, showAddPassword: false }"
+        x-data="{ show: {{ old('form_context') === 'create' ? 'true' : 'false' }}, showAddPassword: false, addPassword: '' }"
         x-init="
             $watch('show', value => {
                 document.body.classList.toggle('overflow-y-hidden', value);
@@ -131,7 +131,7 @@
         x-on:open-modal.window="if ($event.detail == 'add-user-modal') show = true"
         x-on:close-modal.window="if ($event.detail == 'add-user-modal') show = false"
         x-show="show"
-        class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 sm:px-0"
+        class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-4 py-6 sm:px-0"
         style="display: none;"
     >
         <div
@@ -150,7 +150,7 @@
 
         <div
             x-show="show"
-            class="relative z-10 mb-0 w-full overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_35px_100px_-35px_rgba(15,23,42,0.55)] transform transition-all sm:mx-auto sm:w-full sm:max-w-xl"
+            class="relative z-10 my-auto w-full overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_35px_100px_-35px_rgba(15,23,42,0.55)] transform transition-all sm:mx-auto sm:w-full sm:max-w-xl"
             x-transition:enter="ease-out duration-300"
             x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -235,11 +235,12 @@
                     <div class="sm:col-span-2">
                         <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-password">Password</label>
                         <div class="relative">
-                            <input id="add-password" name="password" x-bind:type="showAddPassword ? 'text' : 'password'" required minlength="8" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 pr-12 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                            <input id="add-password" name="password" x-model="addPassword" x-bind:type="showAddPassword ? 'text' : 'password'" required minlength="8" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 pr-12 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
                             <button type="button" x-on:click="showAddPassword = !showAddPassword" tabindex="-1" class="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-400 transition hover:text-slate-600" aria-label="Tampilkan password">
                                 <i class="fa-solid" :class="showAddPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
                             </button>
                         </div>
+                        <x-password-requirements value="addPassword" />
                         @error('password')
                             <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
                         @enderror
@@ -340,7 +341,7 @@
         x-on:open-modal.window="if ($event.detail == 'edit-user-modal') show = true"
         x-on:close-modal.window="if ($event.detail == 'edit-user-modal') close()"
         x-show="show"
-        class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 sm:px-0"
+        class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-4 py-6 sm:px-0"
         style="display: none;"
     >
         <div
@@ -359,7 +360,7 @@
 
         <div
             x-show="show"
-            class="relative z-10 mb-0 w-full sm:w-full sm:max-w-xl sm:mx-auto overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_35px_100px_-35px_rgba(15,23,42,0.55)] transform transition-all"
+            class="relative z-10 my-auto w-full sm:w-full sm:max-w-xl sm:mx-auto overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_35px_100px_-35px_rgba(15,23,42,0.55)] transform transition-all"
             x-transition:enter="ease-out duration-300"
             x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -448,6 +449,7 @@
                                 <i class="fa-solid" :class="showEditPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
                             </button>
                         </div>
+                        <x-password-requirements value="form.password" />
                     </div>
 
                     <div class="mt-4 sm:col-span-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
