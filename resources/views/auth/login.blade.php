@@ -1,8 +1,8 @@
 <x-guest-layout>
-    <div class="space-y-6">
+    <div class="space-y-5">
         <div class="text-center">
             <p class="text-xl font-bold tracking-tight text-slate-900">Silakan Masuk</p>
-            <p class="mt-3 text-sm leading-7 text-slate-500">
+            <p class="mt-2 text-sm leading-6 text-slate-500">
                 Masukkan email atau username beserta kata sandi Anda untuk mengakses dashboard, dokumen SOP, arsip, dan riwayat revisi.
             </p>
         </div>
@@ -26,7 +26,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('login') }}" class="space-y-5">
+        <form method="POST" action="{{ route('login') }}" class="space-y-4">
             @csrf
 
             <div>
@@ -51,14 +51,7 @@
             </div>
 
             <div>
-                <div class="mb-2 flex items-center justify-between gap-3">
-                    <label for="password" class="block text-sm font-semibold text-slate-700">Kata sandi</label>
-                    @if (Route::has('password.request'))
-                        <a href="{{ route('password.request') }}" class="text-sm font-medium text-blue-700 transition hover:text-blue-800">
-                            Lupa kata sandi?
-                        </a>
-                    @endif
-                </div>
+                <label for="password" class="mb-2 block text-sm font-semibold text-slate-700">Kata sandi</label>
                 <div class="relative">
                     <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
                         <i class="fa-solid fa-lock"></i>
@@ -114,7 +107,7 @@
                 </span>
                 <div>
                     <p class="font-semibold text-slate-700">Akses hanya untuk pengguna terdaftar</p>
-                    <p class="mt-1 leading-6">Jika Anda belum memiliki akun atau akun tidak aktif, silakan hubungi administrator SOPERA.</p>
+                    <p class="mt-1 leading-6">Jika Anda lupa kata sandi, belum memiliki akun, atau akun tidak aktif, silakan hubungi administrator SOPERA.</p>
                 </div>
             </div>
         </div>
