@@ -119,7 +119,7 @@ class SopController extends Controller
             ->with('success', 'Kegiatan berhasil ditambahkan.');
     }
 
-    public function storeMasterExecutor(Request $request, Team $team): JsonResponse
+    public function storeMasterExecutor(Request $request, ?Team $team = null): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -177,7 +177,7 @@ class SopController extends Controller
         ]);
     }
 
-    public function destroyMasterExecutor(Request $request, Team $team, string $executor): JsonResponse
+    public function destroyMasterExecutor(Request $request, ?Team $team, string $executor): JsonResponse
     {
         $slug = $this->normalizeExecutorKey($executor);
 
@@ -409,9 +409,66 @@ class SopController extends Controller
 
         $payload = $template ? $template->template_payload : $this->defaultPayload($team, $activity);
 
-        $document = new SopDocument([
-            'team_id' => $team->id,
-            'team_activity_id' => $activity->id,
+        $document = $this->buildDraftDocument($team, $activity, $payload, $template);
+
+        return $this->editorView($document, $team, $activity, $template);
+    }
+
+    public function createTemplate(): View
+    {
+        $document = $this->buildDraftDocument(null, null, $this->defaultPayload(null, null));
+
+        return $this->editorView($document, null, null, null, true);
+    }
+
+    public function storeTemplate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate($this->documentValidationRules($request));
+
+        $document = new SopDocument();
+        $this->fillDocumentFromValidated($document, $validated, null, null);
+
+        SopTemplate::create([
+            'team_id' => null,
+            'team_activity_id' => null,
+            'source_sop_id' => null,
+            'name' => $request->input('template_name') ?: ($document->title ?: 'Template SOP'),
+            'template_code' => 'TPL-' . now()->format('YmdHis'),
+            'description' => $request->input('template_description'),
+            'template_payload' => $this->templatePayload($document),
+        ]);
+
+        return redirect()
+            ->route('templates.index')
+            ->with('success', 'Template SOP berhasil disimpan.');
+    }
+
+    public function previewTemplateDownload(Request $request)
+    {
+        $validated = $request->validate($this->documentValidationRules($request));
+
+        $document = new SopDocument();
+        $this->fillDocumentFromValidated($document, $validated, null, null);
+        $filePath = $this->sopPdfGenerator->generate(
+            $document,
+            $this->executorsForPdf($document),
+            collect($document->activities ?? [])
+        );
+
+        return response()
+            ->download($filePath, $this->buildPdfFileName($document) ?: 'preview-template.pdf')
+            ->deleteFileAfterSend(true);
+    }
+
+    private function buildDraftDocument(
+        ?Team $team,
+        ?TeamActivity $activity,
+        array $payload,
+        ?SopTemplate $template = null
+    ): SopDocument {
+        return new SopDocument([
+            'team_id' => $team?->id,
+            'team_activity_id' => $activity?->id,
             'template_id' => $template?->id,
             'title' => data_get($payload, 'title', ''),
             'sop_number' => data_get($payload, 'sop_number', ''),
@@ -433,8 +490,6 @@ class SopController extends Controller
             'activities' => data_get($payload, 'activities', []),
             'notes' => data_get($payload, 'notes'),
         ]);
-
-        return $this->editorView($document, $team, $activity, $template);
     }
 
     public function edit(SopDocument $document): View
@@ -715,24 +770,30 @@ class SopController extends Controller
 
     private function editorView(
         SopDocument $document,
-        Team $team,
-        TeamActivity $activity,
-        ?SopTemplate $activeTemplate = null
+        ?Team $team,
+        ?TeamActivity $activity,
+        ?SopTemplate $activeTemplate = null,
+        bool $isTemplate = false
     ): View {
+        $templates = $team
+            ? SopTemplate::where('team_id', $team->id)
+                ->where(function ($query) use ($activity) {
+                    $query->whereNull('team_activity_id')
+                        ->orWhere('team_activity_id', $activity?->id);
+                })
+                ->latest()
+                ->get()
+            : SopTemplate::latest()->get();
+
         return view('sop.editor', [
-            'pageTitle' => 'Editor SOP',
+            'pageTitle' => $isTemplate ? 'Editor Template SOP' : 'Editor SOP',
             'hidePageHeader' => true,
+            'isTemplate' => $isTemplate,
             'team' => $team,
             'activity' => $activity,
             'document' => $document,
             'activeTemplate' => $activeTemplate,
-            'templates' => SopTemplate::where('team_id', $team->id)
-                ->where(function ($query) use ($activity) {
-                    $query->whereNull('team_activity_id')
-                        ->orWhere('team_activity_id', $activity->id);
-                })
-                ->latest()
-                ->get(),
+            'templates' => $templates,
             'editorPayload' => [
                 'executors' => $this->availableExecutors($team, $document),
                 'activities' => $document->activities ?: [],
@@ -821,15 +882,15 @@ class SopController extends Controller
     private function fillDocumentFromValidated(
         SopDocument $document,
         array $validated,
-        Team $team,
-        TeamActivity $activity
+        ?Team $team,
+        ?TeamActivity $activity
     ): void {
         $executors = $this->parseExecutors($validated['executors_json'] ?? null);
         $activities = $this->parseActivities($validated['activities_json'] ?? null, $executors);
 
         $document->fill([
-            'team_id' => $team->id,
-            'team_activity_id' => $activity->id,
+            'team_id' => $team?->id,
+            'team_activity_id' => $activity?->id,
             'created_by_id' => $document->created_by_id ?: $this->defaultUserId(),
             'updated_by_id' => $this->defaultUserId(),
             'sop_number' => $validated['sop_number'] ?: null,
@@ -854,7 +915,7 @@ class SopController extends Controller
         ]);
     }
 
-    private function defaultPayload(Team $team, TeamActivity $activity): array
+    private function defaultPayload(?Team $team, ?TeamActivity $activity): array
     {
         return [
             'sop_number' => '',
@@ -873,9 +934,9 @@ class SopController extends Controller
                 'Memahami alur kerja kegiatan.',
                 'Mampu menggunakan perangkat pengolahan data.',
             ],
-            'related_documents' => [
+            'related_documents' => $activity ? [
                 'SOP terkait kegiatan ' . $activity->name,
-            ],
+            ] : [],
             'equipment' => [
                 'Laptop/Komputer',
                 'Dokumen pendukung kegiatan',
@@ -884,7 +945,7 @@ class SopController extends Controller
             'recording' => [],
             'executors' => $this->defaultExecutors(),
             'activities' => [],
-            'notes' => 'Template awal SOP tim ' . $team->display_name,
+            'notes' => $team ? 'Template awal SOP tim ' . $team->display_name : 'Template SOP mandiri',
         ];
     }
 
@@ -1082,7 +1143,7 @@ class SopController extends Controller
             ?: User::query()->value('id');
     }
 
-    private function availableExecutors(Team $team, SopDocument $document): array
+    private function availableExecutors(?Team $team, SopDocument $document): array
     {
         $documentExecutors = collect($document->executors ?? []);
 

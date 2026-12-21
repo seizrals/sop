@@ -44,6 +44,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('templates')->name('templates.')->group(function () {
         Route::get('/', [TemplateController::class, 'index'])->name('index');
+        Route::get('/create', [SopController::class, 'createTemplate'])->name('create');
+        Route::post('/', [SopController::class, 'storeTemplate'])->name('store');
+        Route::post('/preview-download', [SopController::class, 'previewTemplateDownload'])->name('preview-download');
+        Route::post('/executor', [SopController::class, 'storeMasterExecutor'])->name('executor.store');
+        Route::delete('/executor/{executor}', [SopController::class, 'destroyMasterExecutor'])->name('executor.destroy');
         Route::delete('/{template}', [TemplateController::class, 'destroy'])->name('destroy');
     });
 

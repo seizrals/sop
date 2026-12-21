@@ -18,12 +18,16 @@
         </section>
 
         <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Template SOP</p>
                     <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Daftar Template SOP</h3>
                     <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Template di halaman ini dikelola untuk kebutuhan `load template` saat pengguna membuat atau merevisi SOP.</p>
                 </div>
+                <a href="{{ route('templates.create') }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+                    Buat Template
+                </a>
             </div>
 
             <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200">

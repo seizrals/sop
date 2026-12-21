@@ -99,11 +99,11 @@ class SopPdfGenerator
             'equipment' => array_values($document->equipment ?? []),
             'warnings' => array_values($document->warnings ?? []),
             'recording' => array_values($document->recording ?? []),
-            'agency_lines' => [
+            'agency_lines' => array_values(array_filter([
                 'BADAN PUSAT STATISTIK',
                 'KABUPATEN GORONTALO UTARA',
-                'TIM STATISTIK ' . ($teamName !== '' ? $teamName : 'PRODUKSI'),
-            ],
+                $teamName !== '' ? 'TIM STATISTIK ' . $teamName : null,
+            ])),
             'logo_path' => resource_path('img/logo-bps.png'),
             'executors' => $filteredExecutors->values()->map(fn ($executor) => [
                 'key' => (string) data_get($executor, 'key'),

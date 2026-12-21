@@ -23,7 +23,9 @@ const pageWidth = doc.internal.pageSize.getWidth();
 const pageHeight = doc.internal.pageSize.getHeight();
 
 const PURE_BLACK = [0, 0, 0];
-const SHAPE_FILL = [211, 211, 211];
+const PURE_WHITE = [255, 255, 255];
+const SHAPE_FILL = [222, 235, 247];
+const HEADER_FILL_BLUE = [31, 78, 121];
 const SHAPE_TEXT_WHITE = [0, 0, 0];
 const LINE_WIDTH_MM = 0.32;
 const SHAPE_STROKE_MM = 0.34;
@@ -64,6 +66,7 @@ const italicFont = hasArialItalic ? 'Arial' : regularFont;
 const setRegular = () => doc.setFont(regularFont, 'normal');
 const setBold = () => doc.setFont(boldFont, 'bold');
 const setItalic = () => doc.setFont(italicFont, hasArialItalic ? 'italic' : 'normal');
+const setBoldItalic = () => doc.setFont(boldFont, hasArialBoldItalic ? 'bolditalic' : (hasArialBold ? 'bold' : 'normal'));
 
 // Pastikan seluruh teks dokumen memakai Arial sebagai default, bukan helvetica bawaan jsPDF.
 setRegular();
@@ -89,6 +92,47 @@ const numberedList = (items = []) => {
 const bulletList = (items = []) => {
   if (!Array.isArray(items) || items.length === 0) return '-';
   return items.map((item) => `- ${item}`).join('\n');
+};
+
+// Bungkus daftar bernomor dengan "hanging indent": baris lanjutan menjorok sejajar
+// dengan teks setelah nomor (bukan menempel ke tepi kiri). Dipakai sebagai fungsi
+// `overflow` kolom Mutu Baku (Kelengkapan & Output) di dalam autoTable.
+// Indentasi memakai non-breaking space (\u00A0) karena spasi biasa dipangkas oleh
+// proses wrapping autoTable.
+const hangingNumberedOverflow = (text, textSpace) => {
+  // autoTable sudah memecah teks per baris, sehingga `text` biasanya berupa array.
+  const rawLines = Array.isArray(text) ? text.slice() : String(text ?? '').split('\n');
+  const nbsp = '\u00A0';
+  const nbspWidth = doc.getTextWidth(nbsp) || doc.getTextWidth(' ') || 1;
+  const result = [];
+
+  rawLines.forEach((line) => {
+    const match = line.match(/^(\d+\.\s+)/);
+    const prefix = match ? match[1] : '';
+
+    if (!prefix) {
+      result.push(...doc.splitTextToSize(line, Math.max(4, textSpace)));
+      return;
+    }
+
+    const body = line.slice(prefix.length);
+    const prefixWidth = doc.getTextWidth(prefix);
+    const indentCount = Math.max(0, Math.round(prefixWidth / nbspWidth));
+    const indent = nbsp.repeat(indentCount);
+    const wrapped = doc.splitTextToSize(body, Math.max(4, textSpace - prefixWidth));
+
+    if (wrapped.length === 0) {
+      result.push(prefix.trimEnd());
+      return;
+    }
+
+    result.push(prefix + wrapped[0]);
+    for (let i = 1; i < wrapped.length; i += 1) {
+      result.push(indent + wrapped[i]);
+    }
+  });
+
+  return result.length ? result : [''];
 };
 
 const drawCenteredTextBlock = (lines, centerX, startY, lineHeight) => {
@@ -241,10 +285,10 @@ const drawPageOne = () => {
 
   doc.setFontSize(14);
   const agencyStartY = groupStartY + (logo ? logoHeight + logoTextGap : 0) + 3;
-  // Baris pertama (BADAN PUSAT STATISTIK) dicetak miring, baris berikutnya tetap tebal.
+  // Baris pertama (BADAN PUSAT STATISTIK) dicetak miring sekaligus tebal, baris berikutnya tebal.
   agencyLines.forEach((line, index) => {
     if (index === 0) {
-      setItalic();
+      setBoldItalic();
     } else {
       setBold();
     }
@@ -387,9 +431,26 @@ const drawBranchLabel = (label, x, y, side) => {
   else if (side === 'left') { offsetX = -4.2; offsetY = 2.2; }
   else if (side === 'bottom') { offsetX = 2.0; offsetY = 3.4; }
   else if (side === 'top') { offsetX = 2.0; offsetY = -1.4; }
+
+  const textX = x + offsetX;
+  const textY = y + offsetY;
+
+  // Latar putih (halo) di belakang label Y/T supaya tidak menabrak garis tabel maupun
+  // garis koneksi sehingga teks tetap terbaca.
+  const textWidth = doc.getTextWidth(label);
+  const padX = 0.9;
+  const boxHeight = 3.8;
+  doc.setFillColor(...PURE_WHITE);
+  doc.rect(
+    textX - (textWidth / 2) - padX,
+    textY - (boxHeight / 2),
+    textWidth + (padX * 2),
+    boxHeight,
+    'F'
+  );
+
   doc.setTextColor(...PURE_BLACK);
-  doc.text(label, x + offsetX, y + offsetY, { align: 'center', baseline: 'middle' });
-  doc.setTextColor(...PURE_BLACK);
+  doc.text(label, textX, textY, { align: 'center', baseline: 'middle' });
   doc.setFont(regularFont, 'normal');
 };
 
@@ -576,9 +637,9 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     columnStyles[2 + index] = { cellWidth: executorWidth };
   });
 
-  columnStyles[bodyCellMap.kelengkapan] = { cellWidth: qualityWidth };
+  columnStyles[bodyCellMap.kelengkapan] = { cellWidth: qualityWidth, overflow: hangingNumberedOverflow };
   columnStyles[bodyCellMap.waktu] = { cellWidth: durationWidth, halign: 'center' };
-  columnStyles[bodyCellMap.output] = { cellWidth: outputWidth };
+  columnStyles[bodyCellMap.output] = { cellWidth: outputWidth, overflow: hangingNumberedOverflow };
   columnStyles[bodyCellMap.keterangan] = { cellWidth: notesWidth };
 
   autoTable(doc, {
@@ -594,14 +655,16 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
       lineColor: PURE_BLACK,
       lineWidth: SHAPE_STROKE_MM,
       valign: 'middle',
-      minCellHeight: 11,
+      // Tinggi minimal dijaga agar shape flowchart (terutama diamond keputusan yang
+      // lebih tinggi daripada node lain) tidak menimpa baris di atas/bawahnya.
+      minCellHeight: 14,
       textColor: PURE_BLACK,
     },
     headStyles: {
       font: boldFont,
       fontStyle: 'bold',
-      fillColor: 240,
-      textColor: PURE_BLACK,
+      fillColor: HEADER_FILL_BLUE,
+      textColor: PURE_WHITE,
       halign: 'center',
       fontSize: 9,
     },

@@ -95,8 +95,8 @@
     </aside>
 </div>
 
-<div class="pointer-events-none fixed right-8 top-8 z-30 hidden transition-all duration-300 lg:block" :class="sidebarCollapsed ? 'left-8' : 'left-[26rem]'">
-    <div class="pointer-events-auto relative overflow-hidden flex items-center justify-between gap-6 rounded-[32px] border border-white/60 bg-[linear-gradient(135deg,rgba(8,26,64,0.9)_0%,rgba(13,47,116,0.84)_52%,rgba(14,89,164,0.78)_100%)] px-6 py-4 shadow-[0_30px_80px_-35px_rgba(8,26,64,0.35)] backdrop-blur-2xl">
+<div class="fixed inset-x-0 top-0 z-20 hidden bg-[#d6e0ee] pt-8 transition-all duration-300 lg:block" :class="sidebarCollapsed ? 'pl-8 pr-8' : 'pl-[26rem] pr-8'">
+    <div class="relative overflow-hidden flex items-center justify-between gap-6 rounded-[32px] border border-white/60 bg-[linear-gradient(135deg,#081a40_0%,#0d2f74_52%,#0e59a4_100%)] px-6 py-4 shadow-[0_30px_80px_-35px_rgba(8,26,64,0.35)]">
         <div class="absolute inset-0 opacity-18" style="background-image: url('{{ $lautHero }}'); background-size: cover; background-position: center;"></div>
         <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,24,56,0.88)_0%,rgba(7,30,72,0.7)_55%,rgba(10,53,120,0.5)_100%)]"></div>
         <div class="relative flex min-w-0 items-center gap-4">

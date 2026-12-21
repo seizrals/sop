@@ -29,7 +29,40 @@
         </div>
     @endif
 
-    <div class="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
+    <div class="grid gap-6">
+        {{-- Tambah tim: bar horizontal di atas daftar --}}
+        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
+            <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                <div class="xl:max-w-[16rem]">
+                    <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Kelola Tim</p>
+                    <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Tambah tim baru</h3>
+                </div>
+
+                <form method="POST" action="{{ route('teams.store') }}" class="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
+                    @csrf
+                    <div class="flex-1 sm:min-w-[11rem]">
+                        <label class="mb-2 block text-sm font-semibold text-slate-600" for="display_name">Nama Tim</label>
+                        <input id="display_name" name="display_name" value="{{ old('display_name') }}" required placeholder="contoh: IPDS" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                    </div>
+                    <div class="flex-1 sm:min-w-[11rem]">
+                        <label class="mb-2 block text-sm font-semibold text-slate-600" for="leader_name">Nama Ketua Tim <span class="text-slate-400">(opsional)</span></label>
+                        <input id="leader_name" name="leader_name" value="{{ old('leader_name') }}" placeholder="contoh: Dr. Irwan S.ST., M.Si." class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                    </div>
+                    <div class="flex-1 sm:min-w-[12rem]">
+                        <label class="mb-2 block text-sm font-semibold text-slate-600" for="description">Keterangan <span class="text-slate-400">(opsional)</span></label>
+                        <input id="description" name="description" value="{{ old('description') }}" placeholder="Ruang lingkup atau tujuan tim" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                    </div>
+                    <button class="inline-flex h-[3.15rem] shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-slate-900 px-6 text-base font-semibold text-white transition hover:bg-slate-800" type="submit">
+                        Tambah Tim
+                    </button>
+                </form>
+            </div>
+
+            @if ($errors->any())
+                <p class="mt-3 text-sm font-medium text-rose-600">{{ $errors->first() }}</p>
+            @endif
+        </section>
+
         <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex items-center justify-between">
                 <div>
@@ -127,7 +160,7 @@
                                         <i class="fa-solid fa-water text-xl"></i>
                                     </div>
                                     <p class="mt-4 text-base font-semibold text-slate-800">Belum ada tim</p>
-                                    <p class="mt-2 text-sm">Silakan tambahkan tim baru melalui form di samping.</p>
+                                    <p class="mt-2 text-sm">Silakan tambahkan tim baru melalui form di atas.</p>
                                 </td>
                             </tr>
                         @endforelse
@@ -136,50 +169,6 @@
             </div>
         </section>
 
-        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
-            <h3 class="text-xl font-bold text-slate-900">Tambah Tim Baru</h3>
-            <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Isi formulir di bawah untuk menambahkan tim pengelola SOP baru.</p>
-
-            <form method="POST" action="{{ route('teams.store') }}" class="mt-6 space-y-4">
-                @csrf
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="display_name">Nama Tim</label>
-                    <input id="display_name" name="display_name" value="{{ old('display_name') }}" placeholder="contoh: IPDS, Statistik Produksi" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
-                    <p class="mt-1.5 text-xs text-slate-400">Nama ini akan ditampilkan di halaman pemilihan tim (menu SOP).</p>
-                    @error('display_name')
-                        <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="leader_name">Nama Ketua Tim (opsional)</label>
-                    <input id="leader_name" name="leader_name" value="{{ old('leader_name') }}" placeholder="contoh: Dr. Irwan S.ST., M.Si." class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
-                    @error('leader_name')
-                        <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="description">Keterangan Tim</label>
-                    <textarea id="description" name="description" rows="4" placeholder="Deskripsikan ruang lingkup atau tujuan tim ini..." class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">{{ old('description') }}</textarea>
-                    @error('description')
-                        <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-                    <div>
-                        <p class="text-sm font-semibold text-slate-700">Status Tim Aktif</p>
-                        <p class="text-xs text-slate-500">Nonaktifkan jika tim tidak lagi digunakan.</p>
-                    </div>
-                    <label class="relative inline-flex cursor-pointer items-center">
-                        <input type="checkbox" name="is_active" class="peer sr-only" checked>
-                        <div class="h-6 w-11 rounded-full bg-slate-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-slate-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-500 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-100"></div>
-                    </label>
-                </div>
-                <button class="inline-flex w-full items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800" type="submit">
-                    <i class="fa-solid fa-plus mr-2"></i>
-                    Simpan Tim Baru
-                </button>
-            </form>
-        </section>
     </div>
 
     @foreach ($teams as $team)

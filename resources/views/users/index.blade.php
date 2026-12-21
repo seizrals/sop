@@ -1,14 +1,22 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+    <div class="grid gap-6">
         <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Manajemen Pengguna</p>
                     <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Daftar pengguna</h3>
                     <p class="mt-2 hidden text-sm leading-6 text-slate-500 sm:block">Kelola data pengguna, perbarui peran, atur ulang kata sandi, dan sesuaikan keanggotaan tim.</p>
                 </div>
+                <button
+                    type="button"
+                    @click="$dispatch('open-modal', 'add-user-modal')"
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+                >
+                    <i class="fa-solid fa-plus"></i>
+                    Tambah Pengguna
+                </button>
             </div>
 
             <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200">
@@ -107,55 +115,150 @@
             </div>
         </section>
 
-        <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
-            <h3 class="text-xl font-bold text-slate-900">Tambah Pengguna</h3>
-            <form method="POST" action="{{ route('users.store') }}" class="mt-6 space-y-4">
-                @csrf
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="name">Nama</label>
-                    <input id="name" name="name" value="{{ old('name') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" required>
+    </div>
+
+    {{-- Modal: Tambah Pengguna --}}
+    <div
+        x-data="{ show: {{ old('form_context') === 'create' ? 'true' : 'false' }} }"
+        x-init="
+            $watch('show', value => {
+                document.body.classList.toggle('overflow-y-hidden', value);
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') show = false;
+            });
+        "
+        x-on:open-modal.window="if ($event.detail == 'add-user-modal') show = true"
+        x-on:close-modal.window="if ($event.detail == 'add-user-modal') show = false"
+        x-show="show"
+        class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 sm:px-0"
+        style="display: none;"
+    >
+        <div
+            x-show="show"
+            class="fixed inset-0 transform transition-all"
+            x-on:click="show = false"
+            x-transition:enter="ease-out duration-300"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-200"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+        >
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        </div>
+
+        <div
+            x-show="show"
+            class="relative z-10 mb-0 w-full overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_35px_100px_-35px_rgba(15,23,42,0.55)] transform transition-all sm:mx-auto sm:w-full sm:max-w-xl"
+            x-transition:enter="ease-out duration-300"
+            x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+            x-transition:leave="ease-in duration-200"
+            x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+            x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div class="p-6 sm:p-8">
+                <div class="flex items-start gap-4">
+                    <div class="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-blue-50 text-blue-600 ring-8 ring-blue-50/70">
+                        <i class="fa-solid fa-user-plus text-xl"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xl font-bold text-slate-900">Tambah Pengguna</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">Isi data pengguna baru, lalu simpan.</p>
+                    </div>
+                    <button
+                        type="button"
+                        x-on:click="show = false"
+                        class="inline-flex h-10 w-10 flex-none items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
+                    >
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="username">Username</label>
-                    <input id="username" name="username" type="text" value="{{ old('username') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" required>
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="email">Email</label>
-                    <input id="email" name="email" type="email" value="{{ old('email') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" required>
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="nip">NIP</label>
-                    <input id="nip" name="nip" value="{{ old('nip') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="position">Jabatan</label>
-                    <input id="position" name="position" value="{{ old('position') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="team_id">Tim</label>
-                    <select id="team_id" name="team_id" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
-                        <option value="">Tanpa tim</option>
-                        @foreach ($teams as $team)
-                            <option value="{{ $team->id }}" @selected(old('team_id') == $team->id)>{{ $team->display_name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="role">Level</label>
-                    <select id="role" name="role" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" required>
-                        <option value="admin" @selected(old('role') === 'admin')>Admin</option>
-                        <option value="ketua_tim" @selected(old('role') === 'ketua_tim')>Ketua Tim</option>
-                        <option value="anggota_tim" @selected(old('role') === 'anggota_tim')>Anggota Tim</option>
-                        <option value="kepala" @selected(old('role') === 'kepala')>Kepala</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="password">Password</label>
-                    <input id="password" name="password" type="password" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" required minlength="8">
-                </div>
-                <button class="inline-flex w-full items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800" type="submit">Simpan Pengguna</button>
-            </form>
-        </section>
+
+                <form method="POST" action="{{ route('users.store') }}" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    @csrf
+                    <input type="hidden" name="form_context" value="create">
+
+                    <div class="sm:col-span-2">
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-name">Nama</label>
+                        <input id="add-name" name="name" value="{{ old('name') }}" required class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                        @error('name')
+                            <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-username">Username</label>
+                        <input id="add-username" name="username" value="{{ old('username') }}" required class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                        @error('username')
+                            <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-email">Email</label>
+                        <input id="add-email" name="email" type="email" value="{{ old('email') }}" required class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                        @error('email')
+                            <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-nip">NIP</label>
+                        <input id="add-nip" name="nip" value="{{ old('nip') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-position">Jabatan</label>
+                        <input id="add-position" name="position" value="{{ old('position') }}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-team_id">Tim</label>
+                        <select id="add-team_id" name="team_id" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                            <option value="">Tanpa tim</option>
+                            @foreach ($teams as $team)
+                                <option value="{{ $team->id }}" @selected(old('team_id') == $team->id)>{{ $team->display_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-role">Level</label>
+                        <select id="add-role" name="role" required class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                            <option value="admin" @selected(old('role') === 'admin')>Admin</option>
+                            <option value="ketua_tim" @selected(old('role') === 'ketua_tim')>Ketua Tim</option>
+                            <option value="anggota_tim" @selected(old('role') === 'anggota_tim')>Anggota Tim</option>
+                            <option value="kepala" @selected(old('role') === 'kepala')>Kepala</option>
+                        </select>
+                        @error('role')
+                            <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-password">Password</label>
+                        <input id="add-password" name="password" type="password" required minlength="8" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                        @error('password')
+                            <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="mt-4 flex flex-col-reverse gap-3 sm:col-span-2 sm:flex-row sm:justify-end">
+                        <button
+                            type="button"
+                            x-on:click="show = false"
+                            class="inline-flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            class="inline-flex w-full items-center justify-center rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto"
+                        >
+                            <i class="fa-solid fa-floppy-disk mr-2"></i>
+                            Simpan Pengguna
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <div

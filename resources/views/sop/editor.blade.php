@@ -84,7 +84,7 @@
     </style>
     <form
         method="POST"
-        action="{{ $isEdit ? route('sop.update', $document) : route('sop.store', [$team, $activity]) }}"
+        action="{{ $isTemplate ? route('templates.store') : ($isEdit ? route('sop.update', $document) : route('sop.store', [$team, $activity])) }}"
         id="sop-editor-form"
         class="space-y-6"
     >
@@ -100,14 +100,14 @@
         <section class="overflow-hidden rounded-[32px] border border-white/70 bg-white/85 p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                 <div class="min-w-0">
-                    <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">{{ $team->display_name }} / {{ $activity->name }}</p>
-                    <h3 class="mt-2 text-2xl font-bold leading-tight text-slate-900">{{ $isEdit ? ($document->title ?: 'SOP Tanpa Judul') : 'Buat SOP Baru' }}</h3>
+                    <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">{{ $isTemplate ? 'Template SOP Mandiri' : $team->display_name . ' / ' . $activity->name }}</p>
+                    <h3 class="mt-2 text-2xl font-bold leading-tight text-slate-900">{{ $isTemplate ? 'Buat Template Baru' : ($isEdit ? ($document->title ?: 'SOP Tanpa Judul') : 'Buat SOP Baru') }}</h3>
                     <p class="mt-2 text-sm leading-6 text-slate-500">
                         @if ($isEdit)
                             Nomor SOP: <span class="font-semibold text-slate-700">{{ $document->sop_number ?: '-' }}</span>
                             <span class="mx-1.5 text-slate-300">•</span>
                         @endif
-                        Lengkapi identitas SOP dan uraian kegiatan sesuai format dokumen SOP BPS.
+                        {{ $isTemplate ? 'Lengkapi isi template. Saat disimpan, isian ini langsung menjadi template SOP yang dapat dipakai ulang.' : 'Lengkapi identitas SOP dan uraian kegiatan sesuai format dokumen SOP BPS.' }}
                     </p>
                 </div>
                 @if ($isEdit)
@@ -156,9 +156,9 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 21h16"></path></svg>
                         <span id="preview-download-label">Unduh PDF</span>
                     </button>
-                    <a href="{{ route('sop.activity', [$team, $activity]) }}" class="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
+                    <a href="{{ $isTemplate ? route('templates.index') : route('sop.activity', [$team, $activity]) }}" class="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="m15 18-6-6 6-6"></path></svg>
-                        Kembali ke Daftar SOP
+                        {{ $isTemplate ? 'Kembali ke Daftar Template' : 'Kembali ke Daftar SOP' }}
                     </a>
                 </div>
             </div>
@@ -195,7 +195,9 @@
                             @endif
                             <h3 class="text-[17px] font-black uppercase leading-tight text-slate-900">Badan Pusat Statistik</h3>
                             <h3 class="mt-1 text-[17px] font-black uppercase leading-tight text-slate-900">Kabupaten Gorontalo Utara</h3>
-                            <h3 class="mt-1 text-[17px] font-black uppercase leading-tight text-slate-900">Tim Statistik {{ strtoupper($team->display_name) }}</h3>
+                            @if ($team)
+                                <h3 class="mt-1 text-[17px] font-black uppercase leading-tight text-slate-900">Tim Statistik {{ strtoupper($team->display_name) }}</h3>
+                            @endif
                         </div>
 
                         <div class="w-full lg:w-[42%]">
@@ -386,24 +388,32 @@
             </div>
 
             <div class="mt-6 flex flex-wrap gap-3">
-                <button type="button" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100" data-submit-status="{{ $document->status === 'revisi' ? 'revisi' : 'draft' }}">
-                    {{ $document->status === 'revisi' ? 'Simpan Revisi' : 'Simpan Draft' }}
-                </button>
-                @if ($editorCanFinalize)
-                    <button type="button" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800" data-submit-status="final">Finalisasi</button>
+                @if ($isTemplate)
+                    <button type="button" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800" data-submit-status="draft">Simpan Template</button>
                 @else
-                    <div class="group relative inline-block">
-                        <span class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-400" title="Finalisasi hanya dapat dilakukan oleh Ketua Tim atau Admin">
-                            <svg viewBox="0 0 24 24" class="mr-2 h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                            Finalisasi
-                        </span>
-                        <span class="pointer-events-none absolute bottom-full left-0 z-30 mb-3 w-[24rem] max-w-[26rem] whitespace-normal rounded-2xl border border-slate-800 bg-slate-900 px-5 py-3 text-left text-xs font-semibold leading-6 text-white opacity-0 shadow-[0_20px_45px_-15px_rgba(15,23,42,0.6)] transition-opacity duration-150 group-hover:opacity-100">
-                            Finalisasi SOP hanya dapat dilakukan oleh <strong>Ketua Tim</strong> atau <strong>Admin</strong>. Silakan hubungi ketua tim untuk memeriksa dan menyetujui SOP ini agar bisa diproses ke tahap Final.
-                            <span class="absolute -bottom-1 left-10 h-3 w-3 rotate-45 border-b border-r border-slate-800 bg-slate-900"></span>
-                        </span>
-                    </div>
+                    <button type="button" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100" data-submit-status="{{ $document->status === 'revisi' ? 'revisi' : 'draft' }}">
+                        {{ $document->status === 'revisi' ? 'Simpan Revisi' : 'Simpan Draft' }}
+                    </button>
+                    @if ($editorCanFinalize)
+                        <button type="button" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800" data-submit-status="final">Finalisasi</button>
+                    @else
+                        <div class="group relative inline-block">
+                            <span class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-400" title="Finalisasi hanya dapat dilakukan oleh Ketua Tim atau Admin">
+                                <svg viewBox="0 0 24 24" class="mr-2 h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                Finalisasi
+                            </span>
+                            <span class="pointer-events-none absolute bottom-full left-0 z-30 mb-3 w-[24rem] max-w-[26rem] whitespace-normal rounded-2xl border border-slate-800 bg-slate-900 px-5 py-3 text-left text-xs font-semibold leading-6 text-white opacity-0 shadow-[0_20px_45px_-15px_rgba(15,23,42,0.6)] transition-opacity duration-150 group-hover:opacity-100">
+                                Finalisasi SOP hanya dapat dilakukan oleh <strong>Ketua Tim</strong> atau <strong>Admin</strong>. Silakan hubungi ketua tim untuk memeriksa dan menyetujui SOP ini agar bisa diproses ke tahap Final.
+                                <span class="absolute -bottom-1 left-10 h-3 w-3 rotate-45 border-b border-r border-slate-800 bg-slate-900"></span>
+                            </span>
+                        </div>
+                    @endif
                 @endif
             </div>
+
+            @if ($isTemplate)
+                <p class="mt-4 text-sm leading-6 text-slate-500">Saat disimpan, isian ini langsung menjadi template SOP yang dapat dipakai ulang dan tidak masuk sebagai SOP yang harus difinalisasi.</p>
+            @endif
         </section>
     </form>
 
@@ -539,9 +549,14 @@
             const previewDownloadButton = document.getElementById('preview-download-button');
             const previewDownloadLabel = document.getElementById('preview-download-label');
             const templates = @json($templatesForJs);
-            const storeExecutorUrl = @json(route('sop.executor.store', $team));
-            const destroyExecutorUrlTemplate = @json(route('sop.executor.destroy', [$team, '__SLUG__']));
-            const previewDownloadUrl = @json(route('sop.preview-download', [$team, $activity]));
+            @php
+                $storeExecutorUrl = $isTemplate ? route('templates.executor.store') : route('sop.executor.store', $team);
+                $destroyExecutorUrlTemplate = $isTemplate ? route('templates.executor.destroy', '__SLUG__') : route('sop.executor.destroy', [$team, '__SLUG__']);
+                $previewDownloadUrl = $isTemplate ? route('templates.preview-download') : route('sop.preview-download', [$team, $activity]);
+            @endphp
+            const storeExecutorUrl = @json($storeExecutorUrl);
+            const destroyExecutorUrlTemplate = @json($destroyExecutorUrlTemplate);
+            const previewDownloadUrl = @json($previewDownloadUrl);
             const csrfToken = @json(csrf_token());
             const listFieldNames = ['legal_basis_text', 'executor_qualifications_text', 'related_documents_text', 'equipment_text', 'warnings_text', 'recording_text'];
 
