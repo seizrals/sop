@@ -3,12 +3,16 @@
         show: false,
         title: 'Konfirmasi Hapus',
         message: 'Apakah Anda yakin ingin menghapus data ini?',
+        confirmText: 'Hapus',
+        variant: 'danger',
         pendingForm: null,
 
         open(payload) {
             if (payload) {
                 if (payload.title) this.title = payload.title;
                 if (payload.message) this.message = payload.message;
+                if (payload.confirmText) this.confirmText = payload.confirmText;
+                if (payload.variant) this.variant = payload.variant;
                 if (payload.form) this.pendingForm = payload.form;
             }
             this.show = true;
@@ -77,11 +81,20 @@
     >
         <div class="p-6 sm:p-8">
             <div class="flex items-start gap-4">
-                <div class="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-red-50 text-red-600 ring-8 ring-red-50/70">
-                    <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <div
+                    class="flex h-14 w-14 flex-none items-center justify-center rounded-full ring-8"
+                    :class="variant === 'primary' ? 'bg-blue-50 text-blue-600 ring-blue-50/70' : 'bg-red-50 text-red-600 ring-red-50/70'"
+                >
+                    <svg x-show="variant !== 'primary'" viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 9v4"></path>
                         <path d="M12 17h.01"></path>
                         <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+                    </svg>
+                    <svg x-show="variant === 'primary'" viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                        <path d="M21 3v5h-5"></path>
+                        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                        <path d="M8 16H3v5"></path>
                     </svg>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -101,14 +114,15 @@
                 <button
                     type="button"
                     x-on:click="confirmDelete()"
-                    class="inline-flex w-full items-center justify-center rounded-2xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_-12px_rgba(220,38,38,0.6)] transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-100 sm:w-auto"
+                    class="inline-flex w-full items-center justify-center rounded-2xl px-5 py-3 text-sm font-semibold text-white transition focus:outline-none focus:ring-4 sm:w-auto"
+                    :class="variant === 'primary' ? 'bg-blue-600 hover:bg-blue-700 shadow-[0_10px_30px_-12px_rgba(37,99,235,0.6)] focus:ring-blue-100' : 'bg-red-600 hover:bg-red-700 shadow-[0_10px_30px_-12px_rgba(220,38,38,0.6)] focus:ring-red-100'"
                 >
-                    <svg viewBox="0 0 24 24" class="mr-2 h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg x-show="variant !== 'primary'" viewBox="0 0 24 24" class="mr-2 h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 6h18"></path>
                         <path d="M8 6V4h8v2"></path>
                         <path d="M19 6l-1 14H6L5 6"></path>
                     </svg>
-                    Hapus
+                    <span x-text="confirmText">Hapus</span>
                 </button>
             </div>
         </div>
@@ -123,8 +137,10 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             window.dispatchEvent(new CustomEvent('confirm-delete', {
                 detail: {
-                    title: form.dataset.deleteTitle || 'Konfirmasi Hapus',
+                    title: form.dataset.deleteTitle || 'Konfirmasi',
                     message: form.dataset.deleteMessage || 'Apakah Anda yakin ingin menghapus data ini?',
+                    confirmText: form.dataset.confirmText || 'Hapus',
+                    variant: form.dataset.confirmVariant || 'danger',
                     form: form
                 }
             }));

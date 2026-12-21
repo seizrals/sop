@@ -183,7 +183,7 @@
                                     <td class="px-5 py-4 text-center">
                                         @if ($document['status'] === 'final')
                                             @if (filled($document['model']->signed_file_path))
-                                                <form method="POST" action="{{ route('sop.revise', $document['model']) }}" class="inline">
+                                                <form method="POST" action="{{ route('sop.revise', $document['model']) }}" class="inline" data-delete-confirm data-delete-title="Buat Revisi SOP" data-delete-message="Buat revisi untuk SOP ini? Sistem akan menyiapkan dokumen revisi baru berdasarkan SOP yang sudah disahkan." data-confirm-text="Buat Revisi" data-confirm-variant="primary">
                                                     @csrf
                                                     <input type="hidden" name="revision_year" value="{{ now()->year }}">
                                                     <button class="inline-flex items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100" type="submit" title="Buat revisi dari SOP yang sudah disahkan">Revisi</button>
@@ -278,7 +278,7 @@
                                                 </button>
                                             @endif
                                             @if ($document['status'] !== 'final' || $isAdmin)
-                                                <form method="POST" action="{{ route('sop.destroy', $document['model']) }}" class="inline" @if ($document['status'] === 'final') data-delete-confirm data-delete-title="Hapus SOP FINAL" data-delete-message="Anda yakin menghapus SOP FINAL? Tindakan ini tidak dapat dibatalkan." @endif>
+                                                <form method="POST" action="{{ route('sop.destroy', $document['model']) }}" class="inline" data-delete-confirm data-delete-title="{{ $document['status'] === 'final' ? 'Hapus SOP FINAL' : 'Hapus SOP' }}" data-delete-message="{{ $document['status'] === 'final' ? 'Anda yakin menghapus SOP FINAL? Tindakan ini tidak dapat dibatalkan.' : 'Anda yakin menghapus SOP ini? Dokumen akan dihapus permanen dan tidak dapat dikembalikan.' }}">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border {{ $document['status'] === 'final' ? 'border-red-400 bg-red-100 text-red-800' : 'border-red-200 bg-red-50 text-red-700' }} transition hover:bg-red-100" type="submit" title="{{ $document['status'] === 'final' ? 'Hapus SOP Final (Admin Only)' : 'Hapus SOP' }}">
@@ -414,7 +414,7 @@
                                                                                 </button>
                                                                             @endif
                                                                             @if (($historyItem['status'] ?? 'draft') !== 'final' || $isAdmin)
-                                                                                <form method="POST" action="{{ route('sop.destroy', $historyItem['model']) }}" class="inline" @if (($historyItem['status'] ?? 'draft') === 'final') data-delete-confirm data-delete-title="Hapus SOP FINAL" data-delete-message="Anda yakin menghapus SOP FINAL? Tindakan ini tidak dapat dibatalkan." @endif>
+                                                                                <form method="POST" action="{{ route('sop.destroy', $historyItem['model']) }}" class="inline" data-delete-confirm data-delete-title="{{ ($historyItem['status'] ?? 'draft') === 'final' ? 'Hapus SOP FINAL' : 'Hapus SOP' }}" data-delete-message="{{ ($historyItem['status'] ?? 'draft') === 'final' ? 'Anda yakin menghapus SOP FINAL? Tindakan ini tidak dapat dibatalkan.' : 'Anda yakin menghapus SOP ini? Dokumen akan dihapus permanen dan tidak dapat dikembalikan.' }}">
                                                                                     @csrf
                                                                                     @method('DELETE')
                                                                                     <button class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border {{ ($historyItem['status'] ?? 'draft') === 'final' ? 'border-red-400 bg-red-100 text-red-800' : 'border-red-200 bg-red-50 text-red-700' }} transition hover:bg-red-100" type="submit" title="{{ ($historyItem['status'] ?? 'draft') === 'final' ? 'Hapus SOP Final (Admin Only)' : 'Hapus SOP' }}">
