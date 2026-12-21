@@ -13,10 +13,22 @@ if (!inputPath || !outputPath) {
 
 const payload = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
 
-const arialRegularPath = 'C:\\Windows\\Fonts\\arial.ttf';
-const arialBoldPath = 'C:\\Windows\\Fonts\\arialbd.ttf';
-const arialItalicPath = 'C:\\Windows\\Fonts\\ariali.ttf';
-const arialBoldItalicPath = 'C:\\Windows\\Fonts\\arialbi.ttf';
+// Cari font Arial di folder proyek terlebih dahulu (agar hasil di hosting Linux
+// identik dengan lokal), lalu fallback ke C:\Windows\Fonts untuk pengembangan lokal.
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const bundledFontDir = path.join(path.resolve(scriptDir, '..'), 'resources', 'fonts');
+const windowsFontDir = 'C:\\Windows\\Fonts';
+
+const resolveFontPath = (fileName) => {
+  const bundled = path.join(bundledFontDir, fileName);
+  if (fs.existsSync(bundled)) return bundled;
+  return path.join(windowsFontDir, fileName);
+};
+
+const arialRegularPath = resolveFontPath('arial.ttf');
+const arialBoldPath = resolveFontPath('arialbd.ttf');
+const arialItalicPath = resolveFontPath('ariali.ttf');
+const arialBoldItalicPath = resolveFontPath('arialbi.ttf');
 
 const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 const pageWidth = doc.internal.pageSize.getWidth();
@@ -61,12 +73,18 @@ if (hasArialBoldItalic) {
 
 const regularFont = hasArialRegular ? 'Arial' : 'helvetica';
 const boldFont = hasArialBold ? 'Arial' : 'helvetica';
-const italicFont = hasArialItalic ? 'Arial' : regularFont;
 
 const setRegular = () => doc.setFont(regularFont, 'normal');
 const setBold = () => doc.setFont(boldFont, 'bold');
-const setItalic = () => doc.setFont(italicFont, hasArialItalic ? 'italic' : 'normal');
-const setBoldItalic = () => doc.setFont(boldFont, hasArialBoldItalic ? 'bolditalic' : (hasArialBold ? 'bold' : 'normal'));
+// Saat file Arial tidak tersedia (mis. server hosting Linux tanpa C:\Windows\Fonts),
+// gunakan font standar jsPDF yang tetap mendukung gaya italic & bolditalic agar
+// stilan tetap muncul, bukan jatuh ke gaya normal.
+const setItalic = () => (hasArialItalic ? doc.setFont('Arial', 'italic') : doc.setFont('helvetica', 'italic'));
+const setBoldItalic = () => {
+  if (hasArialBoldItalic) return doc.setFont('Arial', 'bolditalic');
+  if (hasArialRegular || hasArialBold) return doc.setFont('Arial', 'bold');
+  return doc.setFont('helvetica', 'bolditalic');
+};
 
 // Pastikan seluruh teks dokumen memakai Arial sebagai default, bukan helvetica bawaan jsPDF.
 setRegular();
