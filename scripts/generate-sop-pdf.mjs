@@ -1523,36 +1523,30 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         drawBranchLabel('Y', lx, ly, 'exact');
       }
 
-      if (lastNode.executor_key === firstNextNode.executor_key) {
-        doc.line(fx, startYEdge, fx, fromCellBottom);
-        doc.setPage(to.page);
-        setLineStyle();
-        const preShapeY = endYEdge - 2.4;
-        doc.line(tx, toCellTop, tx, preShapeY);
-        doc.line(tx, preShapeY, tx, endYEdge + ARROW_PENETRATE_MM);
-        drawArrow(tx, endYEdge + ARROW_PENETRATE_MM, 'down');
-      } else {
-        const crossLaneBottom = from.y + from.h - 2.5;
-        const crossLaneTop = to.y + 2.5;
-        doc.line(fx, startYEdge, fx, crossLaneBottom);
-        if (Math.abs(tx - fx) > 0.1) {
-          doc.line(fx, crossLaneBottom, fx, fromCellBottom);
-        } else {
-          doc.line(fx, crossLaneBottom, fx, fromCellBottom);
-        }
+      const sameColumn = Math.abs(tx - fx) < 0.1;
 
-        doc.setPage(to.page);
-        setLineStyle();
-        const preShapeY = endYEdge - 2.4;
-        if (Math.abs(tx - fx) > 0.1) {
-          doc.line(tx, toCellTop, tx, crossLaneTop);
-          doc.line(tx, crossLaneTop, tx, preShapeY);
-        } else {
-          doc.line(tx, toCellTop, tx, preShapeY);
-        }
-        doc.line(tx, preShapeY, tx, endYEdge + ARROW_PENETRATE_MM);
-        drawArrow(tx, endYEdge + ARROW_PENETRATE_MM, 'down');
+      doc.setPage(from.page);
+      setLineStyle();
+      if (sameColumn) {
+        // Kolom shape tujuan sama dengan kolom sumber: cukup lurus ke bawah sampai
+        // batas bawah baris, lalu lanjut lurus lagi di halaman berikutnya.
+        doc.line(fx, startYEdge, fx, fromCellBottom);
+      } else {
+        // Kolom berbeda: belok dulu di halaman sumber menuju kolom shape tujuan, baru
+        // lurus ke bawah sampai batas baris. Dengan begitu garis di halaman berikutnya
+        // lanjut lurus di kolom yang sama (tidak tampak "melompat" antar kolom).
+        const laneY = Math.max(startYEdge + 1.5, fromCellBottom - 2.2);
+        doc.line(fx, startYEdge, fx, laneY);
+        doc.line(fx, laneY, tx, laneY);
+        doc.line(tx, laneY, tx, fromCellBottom);
       }
+
+      doc.setPage(to.page);
+      setLineStyle();
+      const preShapeY = endYEdge - 2.4;
+      doc.line(tx, toCellTop, tx, preShapeY);
+      doc.line(tx, preShapeY, tx, endYEdge + ARROW_PENETRATE_MM);
+      drawArrow(tx, endYEdge + ARROW_PENETRATE_MM, 'down');
     });
 
     activities.forEach((activity, rowIndex) => {
