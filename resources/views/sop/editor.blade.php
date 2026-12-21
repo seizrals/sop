@@ -1331,6 +1331,7 @@
                                 <div class="xl:col-span-2">
                                     <label class="${labelClass}">Mutu Baku / Kelengkapan</label>
                                     <textarea class="${areaClass} min-h-24" data-row-quality="${index}" placeholder="Satu baris untuk satu kelengkapan">${(row.quality_requirements || []).join('\n')}</textarea>
+                                    <p class="mt-2 text-[11px] leading-4 text-amber-600"><i class="fa-solid fa-circle-info mr-1"></i>Tidak perlu menulis nomornya — penomoran otomatis. Tekan Enter untuk menambah baris baru.</p>
                                 </div>
                                 <div>
                                     <label class="${labelClass}">Waktu</label>
@@ -1339,6 +1340,7 @@
                                 <div>
                                     <label class="${labelClass}">Output</label>
                                     <textarea class="${areaClass} min-h-24" data-row-output="${index}" placeholder="Satu baris untuk satu output">${(row.outputs || []).join('\n')}</textarea>
+                                    <p class="mt-2 text-[11px] leading-4 text-amber-600"><i class="fa-solid fa-circle-info mr-1"></i>Tidak perlu menulis nomornya — penomoran otomatis. Tekan Enter untuk menambah baris baru.</p>
                                 </div>
                             </div>
                             <div>

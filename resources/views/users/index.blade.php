@@ -119,7 +119,7 @@
 
     {{-- Modal: Tambah Pengguna --}}
     <div
-        x-data="{ show: {{ old('form_context') === 'create' ? 'true' : 'false' }} }"
+        x-data="{ show: {{ old('form_context') === 'create' ? 'true' : 'false' }}, showAddPassword: false }"
         x-init="
             $watch('show', value => {
                 document.body.classList.toggle('overflow-y-hidden', value);
@@ -234,7 +234,12 @@
                     </div>
                     <div class="sm:col-span-2">
                         <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="add-password">Password</label>
-                        <input id="add-password" name="password" type="password" required minlength="8" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                        <div class="relative">
+                            <input id="add-password" name="password" x-bind:type="showAddPassword ? 'text' : 'password'" required minlength="8" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 pr-12 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
+                            <button type="button" x-on:click="showAddPassword = !showAddPassword" tabindex="-1" class="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-400 transition hover:text-slate-600" aria-label="Tampilkan password">
+                                <i class="fa-solid" :class="showAddPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                            </button>
+                        </div>
                         @error('password')
                             <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
                         @enderror
@@ -264,6 +269,7 @@
     <div
         x-data="{
             show: false,
+            showEditPassword: false,
             loading: false,
             form: { id: null, name: '', username: '', email: '', nip: '', position: '', team_id: '', role: 'anggota_tim', is_active: true, password: '' },
 
@@ -436,7 +442,12 @@
                             Password Baru
                             <span class="ml-1 text-[10px] font-normal normal-case tracking-normal text-slate-400">(kosongkan jika tidak diubah)</span>
                         </label>
-                        <input id="edit-password" name="password" type="password" x-model="form.password" minlength="8" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" placeholder="Minimal 8 karakter">
+                        <div class="relative">
+                            <input id="edit-password" name="password" x-bind:type="showEditPassword ? 'text' : 'password'" x-model="form.password" minlength="8" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 pr-12 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" placeholder="Minimal 8 karakter">
+                            <button type="button" x-on:click="showEditPassword = !showEditPassword" tabindex="-1" class="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-400 transition hover:text-slate-600" aria-label="Tampilkan password">
+                                <i class="fa-solid" :class="showEditPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="mt-4 sm:col-span-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
