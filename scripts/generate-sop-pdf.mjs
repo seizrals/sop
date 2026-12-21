@@ -112,12 +112,12 @@ const bulletList = (items = []) => {
   return items.map((item) => `- ${item}`).join('\n');
 };
 
-// Bungkus daftar bernomor dengan "hanging indent": baris lanjutan menjorok sejajar
-// dengan teks setelah nomor (bukan menempel ke tepi kiri). Dipakai sebagai fungsi
-// `overflow` kolom Mutu Baku (Kelengkapan & Output) di dalam autoTable.
+// Bungkus daftar bernomor/bullet dengan "hanging indent": baris lanjutan menjorok
+// sejajar dengan teks setelah nomor/bullet (bukan menempel ke tepi kiri). Dipakai
+// sebagai fungsi `overflow` kolom daftar (Mutu Baku serta bagian Identitas SOP).
 // Indentasi memakai non-breaking space (\u00A0) karena spasi biasa dipangkas oleh
 // proses wrapping autoTable.
-const hangingNumberedOverflow = (text, textSpace) => {
+const hangingListOverflow = (text, textSpace) => {
   // autoTable sudah memecah teks per baris, sehingga `text` biasanya berupa array.
   const rawLines = Array.isArray(text) ? text.slice() : String(text ?? '').split('\n');
   const nbsp = '\u00A0';
@@ -125,7 +125,7 @@ const hangingNumberedOverflow = (text, textSpace) => {
   const result = [];
 
   rawLines.forEach((line) => {
-    const match = line.match(/^(\d+\.\s+)/);
+    const match = line.match(/^(\d+\.\s+|-\s+)/);
     const prefix = match ? match[1] : '';
 
     if (!prefix) {
@@ -322,24 +322,24 @@ const drawPageOne = () => {
         { content: 'KUALIFIKASI PELAKSANA:', styles: { fontStyle: 'bold', valign: 'middle' } },
       ],
       [
-        { content: numberedList(payload.legal_basis), styles: { valign: 'top' } },
-        { content: bulletList(payload.executor_qualifications), styles: { valign: 'top' } },
+        { content: numberedList(payload.legal_basis), styles: { valign: 'top', overflow: hangingListOverflow } },
+        { content: bulletList(payload.executor_qualifications), styles: { valign: 'top', overflow: hangingListOverflow } },
       ],
       [
         { content: 'KETERKAITAN:', styles: { fontStyle: 'bold', valign: 'middle' } },
         { content: 'PERALATAN/PERLENGKAPAN:', styles: { fontStyle: 'bold', valign: 'middle' } },
       ],
       [
-        { content: numberedList(payload.related_documents), styles: { valign: 'top' } },
-        { content: numberedList(payload.equipment), styles: { valign: 'top' } },
+        { content: numberedList(payload.related_documents), styles: { valign: 'top', overflow: hangingListOverflow } },
+        { content: numberedList(payload.equipment), styles: { valign: 'top', overflow: hangingListOverflow } },
       ],
       [
         { content: 'PERINGATAN:', styles: { fontStyle: 'bold', valign: 'middle' } },
         { content: 'PENCATATAN DAN PENDATAAN:', styles: { fontStyle: 'bold', valign: 'middle' } },
       ],
       [
-        { content: numberedList(payload.warnings), styles: { valign: 'top' } },
-        { content: numberedList(payload.recording), styles: { valign: 'top' } },
+        { content: numberedList(payload.warnings), styles: { valign: 'top', overflow: hangingListOverflow } },
+        { content: numberedList(payload.recording), styles: { valign: 'top', overflow: hangingListOverflow } },
       ],
     ],
     theme: 'plain',
@@ -655,9 +655,9 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     columnStyles[2 + index] = { cellWidth: executorWidth };
   });
 
-  columnStyles[bodyCellMap.kelengkapan] = { cellWidth: qualityWidth, overflow: hangingNumberedOverflow };
+  columnStyles[bodyCellMap.kelengkapan] = { cellWidth: qualityWidth, overflow: hangingListOverflow };
   columnStyles[bodyCellMap.waktu] = { cellWidth: durationWidth, halign: 'center' };
-  columnStyles[bodyCellMap.output] = { cellWidth: outputWidth, overflow: hangingNumberedOverflow };
+  columnStyles[bodyCellMap.output] = { cellWidth: outputWidth, overflow: hangingListOverflow };
   columnStyles[bodyCellMap.keterangan] = { cellWidth: notesWidth };
 
   autoTable(doc, {
