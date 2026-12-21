@@ -32,15 +32,15 @@
     <div class="grid gap-6">
         {{-- Tambah tim: bar horizontal di atas daftar --}}
         <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
-            <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                <div>
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div class="lg:max-w-md">
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Kelola Tim</p>
                     <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Tambah tim baru</h3>
                 </div>
 
-                <form method="POST" action="{{ route('teams.store') }}" class="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
+                <form method="POST" action="{{ route('teams.store') }}" class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-[36rem] lg:shrink-0">
                     @csrf
-                    <div class="flex-1 sm:min-w-[11rem]">
+                    <div class="flex-1">
                         <label class="mb-2 block text-sm font-semibold text-slate-600" for="display_name">Nama Tim</label>
                         <input id="display_name" name="display_name" value="{{ old('display_name') }}" required placeholder="contoh: IPDS" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
                     </div>

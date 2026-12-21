@@ -21,7 +21,7 @@
                     <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Tambah kegiatan baru</h3>
                 </div>
 
-                <form method="POST" action="{{ route('sop.activity.store', $team) }}" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-[36rem] lg:shrink-0">
+                <form method="POST" action="{{ route('sop.activity.store', $team) }}" class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-[36rem] lg:shrink-0">
                     @csrf
                     <div class="flex-1">
                         <label class="mb-2 block text-sm font-semibold text-slate-600" for="name">Nama Kegiatan</label>
