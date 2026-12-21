@@ -33,7 +33,7 @@
         {{-- Tambah tim: bar horizontal di atas daftar --}}
         <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                <div class="xl:max-w-[16rem]">
+                <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-700">Kelola Tim</p>
                     <h3 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Tambah tim baru</h3>
                 </div>
@@ -43,14 +43,6 @@
                     <div class="flex-1 sm:min-w-[11rem]">
                         <label class="mb-2 block text-sm font-semibold text-slate-600" for="display_name">Nama Tim</label>
                         <input id="display_name" name="display_name" value="{{ old('display_name') }}" required placeholder="contoh: IPDS" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
-                    </div>
-                    <div class="flex-1 sm:min-w-[11rem]">
-                        <label class="mb-2 block text-sm font-semibold text-slate-600" for="leader_name">Nama Ketua Tim</label>
-                        <input id="leader_name" name="leader_name" value="{{ old('leader_name') }}" placeholder="contoh: Dr. Irwan S.ST., M.Si." class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
-                    </div>
-                    <div class="flex-1 sm:min-w-[12rem]">
-                        <label class="mb-2 block text-sm font-semibold text-slate-600" for="description">Keterangan</label>
-                        <input id="description" name="description" value="{{ old('description') }}" placeholder="Ruang lingkup atau tujuan tim" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
                     </div>
                     <button class="inline-flex h-[3.15rem] shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-slate-900 px-6 text-base font-semibold text-white transition hover:bg-slate-800" type="submit">
                         Tambah Tim
