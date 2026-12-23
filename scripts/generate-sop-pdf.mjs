@@ -34,6 +34,98 @@ const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 const pageWidth = doc.internal.pageSize.getWidth();
 const pageHeight = doc.internal.pageSize.getHeight();
 
+// --- INSTRUMENTASI DEBUG (aktif hanya bila SOP_DEBUG_SEG=1) ---
+const __dbg = { segs: [], labels: [], pelaksanaLeftX: null, ctx: '' };
+// Registri seluruh segmen garis konektor agar penempatan label Y/T juga dapat
+// menghindari garis (bukan hanya outline shape).
+const segRegistry = [];
+const __origDocLine = doc.line.bind(doc);
+doc.line = (x1, y1, x2, y2, style) => {
+  segRegistry.push({ page: doc.getCurrentPageInfo().pageNumber, x1, y1, x2, y2 });
+  if (process.env.SOP_DEBUG_SEG) {
+    __dbg.segs.push({ p: doc.getCurrentPageInfo().pageNumber, x1, y1, x2, y2, phase: __dbg.phase || 'other', ctx: __dbg.ctx || '' });
+  }
+  return __origDocLine(x1, y1, x2, y2, style);
+};
+
+// --- Registri shape node ---
+// Setiap shape (process/start-end/diamond) dicatat agar penempatan label cabang
+// Y/T dapat menghindari garis shape node (tidak menabrak).
+const shapeRegistry = [];
+// Batas kiri area Pelaksana (tepi kanan kolom Kegiatan). Dipakai agar label cabang
+// Y/T tidak pernah jatuh ke kolom Kegiatan selama masih ada ruang di area Pelaksana.
+let pelaksanaLeftBound = null;
+// Label cabang Y/T digambar paling akhir (setelah semua garis) agar latar putih
+// (halo) tidak tertimpa garis konektor sehingga teks tetap bersih.
+const branchLabelQueue = [];
+const queueBranchLabel = (label, x, y, side = 'exact') => {
+  branchLabelQueue.push({ label, x, y, side, page: doc.getCurrentPageInfo().pageNumber });
+};
+const shapeOutlineEdges = (s) => {
+  const pts = s.type === 'decision'
+    ? [[s.cx + s.size, s.cy], [s.cx, s.cy - s.vSize], [s.cx - s.size, s.cy], [s.cx, s.cy + s.vSize]]
+    : (() => {
+      const h = s.size / 2;
+      return [[s.cx - s.size, s.cy - h], [s.cx + s.size, s.cy - h], [s.cx + s.size, s.cy + h], [s.cx - s.size, s.cy + h]];
+    })();
+  return pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
+};
+const boxToSegmentDistance = (l, r, t, b, x1, y1, x2, y2) => {
+  const ptDist = (px, py) => {
+    const dx = Math.max(l - px, 0, px - r);
+    const dy = Math.max(t - py, 0, py - b);
+    return Math.hypot(dx, dy);
+  };
+  let d = Math.min(ptDist(x1, y1), ptDist(x2, y2));
+  for (let i = 1; i < 16 && d > 0.001; i++) {
+    const f = i / 16;
+    d = Math.min(d, ptDist(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f));
+  }
+  return d;
+};
+const labelShapeClearance = (cx, cy, w, h, page) => {
+  const l = cx - (w / 2);
+  const r = cx + (w / 2);
+  const t = cy - (h / 2);
+  const b = cy + (h / 2);
+  let best = Infinity;
+  for (const s of shapeRegistry) {
+    if (s.page !== page) continue;
+    if (Math.abs(s.cy - cy) > 24) continue;
+    for (const [a, c] of shapeOutlineEdges(s)) {
+      best = Math.min(best, boxToSegmentDistance(l, r, t, b, a[0], a[1], c[0], c[1]));
+    }
+  }
+  return best;
+};
+const labelTouchesShape = (cx, cy, w, h, page) => labelShapeClearance(cx, cy, w, h, page) < 0.9;
+const segBoxDistance = (x1, y1, x2, y2, l, r, t, b) => {
+  const ptDist = (px, py) => {
+    const dx = Math.max(l - px, 0, px - r);
+    const dy = Math.max(t - py, 0, py - b);
+    return Math.hypot(dx, dy);
+  };
+  let d = Math.min(ptDist(x1, y1), ptDist(x2, y2));
+  for (let i = 1; i < 16 && d > 0.001; i++) {
+    const f = i / 16;
+    d = Math.min(d, ptDist(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f));
+  }
+  return d;
+};
+const labelLineClearance = (cx, cy, w, h, page) => {
+  const l = cx - (w / 2);
+  const r = cx + (w / 2);
+  const t = cy - (h / 2);
+  const b = cy + (h / 2);
+  let best = Infinity;
+  for (const s of segRegistry) {
+    if (s.page !== page) continue;
+    if (Math.min(s.y1, s.y2) > b + 5 || Math.max(s.y1, s.y2) < t - 5) continue;
+    best = Math.min(best, segBoxDistance(s.x1, s.y1, s.x2, s.y2, l, r, t, b));
+  }
+  return best;
+};
+
 const PURE_BLACK = [0, 0, 0];
 const PURE_WHITE = [255, 255, 255];
 const SHAPE_FILL = [222, 235, 247];
@@ -452,6 +544,7 @@ const drawDiamond = (x, y, label = '') => {
   const geometry = diamondGeometry(label);
   const size = geometry.size;
   const vSize = geometry.vSize;
+  shapeRegistry.push({ page: doc.getCurrentPageInfo().pageNumber, type: 'decision', cx: x, cy: y, size, vSize });
   doc.setDrawColor(...PURE_BLACK);
   doc.setFillColor(...SHAPE_FILL);
   doc.setLineWidth(SHAPE_STROKE_MM);
@@ -482,6 +575,7 @@ const drawDiamond = (x, y, label = '') => {
 };
 
 const drawStartEndShape = (x, y, size, label) => {
+  shapeRegistry.push({ page: doc.getCurrentPageInfo().pageNumber, type: 'startend', cx: x, cy: y, size });
   doc.setDrawColor(...PURE_BLACK);
   doc.setFillColor(...SHAPE_FILL);
   doc.setLineWidth(SHAPE_STROKE_MM);
@@ -494,6 +588,7 @@ const drawStartEndShape = (x, y, size, label) => {
 };
 
 const drawProcessShape = (x, y, size) => {
+  shapeRegistry.push({ page: doc.getCurrentPageInfo().pageNumber, type: 'process', cx: x, cy: y, size });
   doc.setDrawColor(...PURE_BLACK);
   doc.setFillColor(...SHAPE_FILL);
   doc.setLineWidth(SHAPE_STROKE_MM);
@@ -539,14 +634,72 @@ const drawBranchLabel = (label, x, y, side) => {
   else if (side === 'bottom') { offsetX = 2.0; offsetY = 3.4; }
   else if (side === 'top') { offsetX = 2.0; offsetY = -1.4; }
 
-  const textX = x + offsetX;
-  const textY = y + offsetY;
-
-  // Latar putih (halo) di belakang label Y/T supaya tidak menabrak garis tabel maupun
-  // garis koneksi sehingga teks tetap terbaca.
   const textWidth = doc.getTextWidth(label);
   const padX = 0.9;
   const boxHeight = 3.8;
+  const boxWidth = textWidth + (padX * 2);
+
+  // --- Hindari label menabrak garis shape node (mis. outline diamond / kotak
+  // process) dan hindari jatuh ke kolom Kegiatan. Bila posisi awal tidak layak,
+  // cari kandidat terdekat yang punya jarak aman terbesar ke seluruh shape. ---
+  const halfW = boxWidth / 2;
+  const insideBand = (cx) => pelaksanaLeftBound === null || (cx - halfW) >= (pelaksanaLeftBound + 0.2);
+  const SHAPE_MIN = 0.9;
+  const LINE_MIN = 0.7;
+  // Kelayakan posisi: cukup jauh dari outline shape DAN dari garis konektor.
+  const isFeasible = (cx, cy, page) => {
+    const sc = labelShapeClearance(cx, cy, boxWidth, boxHeight, page);
+    if (sc < SHAPE_MIN) return null;
+    const lc = labelLineClearance(cx, cy, boxWidth, boxHeight, page);
+    if (lc < LINE_MIN) return null;
+    return Math.min(sc, lc * 1.3);
+  };
+  let textX = x + offsetX;
+  let textY = y + offsetY;
+  const labelPage = doc.getCurrentPageInfo().pageNumber;
+  if (!insideBand(textX) || isFeasible(textX, textY, labelPage) === null) {
+    const candidates = [
+      [0, -3.0], [0, 3.0], [4.0, 0], [-4.0, 0],
+      [3.4, -2.6], [-3.4, -2.6], [3.4, 2.6], [-3.4, 2.6],
+      [5.4, 0], [-5.4, 0], [0, -5.0], [0, 5.0],
+      [5.4, -3.0], [-5.4, -3.0], [5.4, 3.0], [-5.4, 3.0],
+      [3.4, -4.6], [-3.4, -4.6], [3.4, 4.6], [-3.4, 4.6],
+      [6.6, -2.0], [-6.6, -2.0], [6.6, 2.0], [-6.6, 2.0],
+      [0, -7.0], [0, 7.0],
+    ];
+    let bestX = null;
+    let bestY = null;
+    let bestScore = -1;
+    let bestCost = Infinity;
+    for (const [dx, dy] of candidates) {
+      const cx2 = textX + dx;
+      const cy2 = textY + dy;
+      if (!insideBand(cx2)) continue;
+      const score = isFeasible(cx2, cy2, labelPage);
+      if (score === null) continue;
+      const cost = Math.hypot(dx, dy);
+      if (score > bestScore + 0.3 || (Math.abs(score - bestScore) <= 0.3 && cost < bestCost)) {
+        bestX = cx2;
+        bestY = cy2;
+        bestScore = score;
+        bestCost = cost;
+      }
+    }
+    if (bestX !== null) {
+      textX = bestX;
+      textY = bestY;
+    } else if (pelaksanaLeftBound !== null && !insideBand(textX)) {
+      // Tidak ada posisi ideal: minimal jangan sampai masuk kolom Kegiatan.
+      textX = pelaksanaLeftBound + 0.2 + halfW;
+    }
+  }
+
+  if (process.env.SOP_DEBUG_SEG) {
+    __dbg.labels.push({
+      label, page: labelPage,
+      cx: textX, cy: textY, hw: (textWidth / 2) + padX, hh: boxHeight / 2,
+    });
+  }
   doc.setFillColor(...PURE_WHITE);
   doc.rect(
     textX - (textWidth / 2) - padX,
@@ -753,6 +906,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
   columnStyles[bodyCellMap.output] = { cellWidth: outputWidth, overflow: hangingListOverflow };
   columnStyles[bodyCellMap.keterangan] = { cellWidth: notesWidth };
 
+  __dbg.phase = 'table';
   autoTable(doc, {
     startY: actualStartY,
     head: [headTop, headSecond],
@@ -821,11 +975,15 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     },
   });
 
+  __dbg.phase = 'flow';
+
   const totalPages = doc.getNumberOfPages();
 
   // Batas area Pelaksana (kolom kiri paling kiri) dan tepi badan tabel.
   // Dipakai agar garis konektor lintas halaman tidak menembus kolom Kegiatan.
   const pelaksanaLeftX = cellCoordinates[`0-${executors[0].key}`]?.x ?? 97;
+  __dbg.pelaksanaLeftX = pelaksanaLeftX;
+  pelaksanaLeftBound = pelaksanaLeftX;
   const bodyTopY = cellCoordinates[`0-${executors[0].key}`]?.y ?? 30;
   const bodyBottomY = pageHeight - bottomMargin;
 
@@ -916,6 +1074,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     const samePage = fromC.page === toC.page;
     if (!samePage) return;
 
+    if (process.env.SOP_DEBUG_SEG) __dbg.ctx = `connV2 ${fromRIdx}-${fromExecKey}->${toRIdx}-${toExecKey} exit=${exitSide}`;
     doc.setPage(fromC.page);
     setLineStyle();
 
@@ -955,6 +1114,9 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     if (!isVExit && exitSide === 'left'  && stepX <= (fromCellLeft  + 0.8) && stepX >= (fromCellLeft  - 1.2)) { stepX = fromCellLeft  - 1.8; }
     if (isVExit  && exitSide === 'bottom'&& stepY >= (fromCellBot   - 0.8) && stepY <= (fromCellBot   + 1.2)) { stepY = fromCellBot   + 1.8; }
     if (isVExit  && exitSide === 'top'   && stepY <= (fromCellTop   + 0.8) && stepY >= (fromCellTop   - 1.2)) { stepY = fromCellTop   - 1.8; }
+    // Cegah garis keluar horizontal menembus tepi kiri area Pelaksana (masuk kolom
+    // Kegiatan) selama masih ada ruang di dalam sel.
+    if (!isVExit && stepX < pelaksanaLeftX + 1.0) stepX = pelaksanaLeftX + 1.0;
 
     // ---- Branch Label: Menjauhi shape, garis konektor, dan border cell ----
     if (branchLabel) {
@@ -982,7 +1144,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         lx = exitP.x + 3.0;
         ly = (exitP.y + stepY) / 2;
       }
-      drawBranchLabel(branchLabel, lx, ly, 'exact');
+      queueBranchLabel(branchLabel, lx, ly, 'exact');
     }
 
     const sameRow = fromRIdx === toRIdx;
@@ -1017,6 +1179,19 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     if (!isVEntry && entrySide === 'left'  && preShapeX <= (toCellLeft  + 0.8) && preShapeX >= (toCellLeft  - 1.2)) { preShapeX = toCellLeft  - 1.8; }
     if (isVEntry  && entrySide === 'bottom'&& preShapeY >= (toCellBot   - 0.8) && preShapeY <= (toCellBot   + 1.2)) { preShapeY = toCellBot   + 1.8; }
     if (isVEntry  && entrySide === 'top'   && preShapeY <= (toCellTop   + 0.8) && preShapeY >= (toCellTop   - 1.2)) { preShapeY = toCellTop   - 1.8; }
+    // Cegah pendekatan masuk dari kiri menembus tepi kiri area Pelaksana.
+    if (!isVEntry && entrySide === 'left' && preShapeX < pelaksanaLeftX + 1.0) preShapeX = pelaksanaLeftX + 1.0;
+
+    if (process.env.SOP_DEBUG_FLOW) {
+      console.log('[FLOW]', JSON.stringify({
+        label: branchLabel, from: `${fromRIdx}-${fromExecKey}`, to: `${toRIdx}-${toExecKey}`,
+        exitSide, entrySide,
+        exitP, stepX, stepY, preShapeX, preShapeY, entryP,
+        fromCell: { x: fromC.x, w: fromC.w, y: fromC.y, h: fromC.h },
+        toCell: { x: toC.x, w: toC.w, y: toC.y, h: toC.h },
+        pelaksanaLeftX: pelaksanaLeftX,
+      }));
+    }
 
     // KONEKTOR MUNDUR (node tujuan berada di BARIS ATAS, halaman sama):
     // keluar dari source → naik vertikal pada x step → belok horizontal masuk SISI
@@ -1572,9 +1747,10 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
           const labelXOffset = exitSideDec === 'right' ? 2.8 : -2.8;
           const lx = fx + labelXOffset;
           const ly = startYEdge + 1.8;
-          drawBranchLabel('Y', lx, ly, 'exact');
+          queueBranchLabel('Y', lx, ly, 'exact');
         }
 
+        if (process.env.SOP_DEBUG_SEG) __dbg.ctx = `raw-default row${rowIndex}->${rowIndex + 1}`;
         if (!useSideEntryDefault) {
           if (lastNode.executor_key === firstNextNode.executor_key) {
             const preShapeY = endYEdge - 2.4;
@@ -1625,6 +1801,8 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
       const hasExplicitYesTarget = lastNode.type === 'decision' && hasNumericTarget(lastNode.yes_target);
       if (hasExplicitYesTarget) return;
 
+      if (process.env.SOP_DEBUG_SEG) __dbg.ctx = `xp-std row${rowIndex}->${rowIndex + 1}`;
+
       acquireSlot(rowIndex, lastNode.executor_key, 'bottom');
       acquireSlot(rowIndex + 1, firstNextNode.executor_key, 'top');
 
@@ -1650,7 +1828,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         const labelXOffset2 = exitSide2 === 'right' ? 2.8 : -2.8;
         const lx = fx + labelXOffset2;
         const ly = startYEdge + 1.8;
-        drawBranchLabel('Y', lx, ly, 'exact');
+        queueBranchLabel('Y', lx, ly, 'exact');
       }
 
       const sameColumn = Math.abs(tx - fx) < 0.1;
@@ -1779,6 +1957,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
 
           doc.setPage(from.page);
           setLineStyle();
+          if (process.env.SOP_DEBUG_SEG) __dbg.ctx = `xp-branch row${rowIndex}-${currentNode.executor_key} ${branch.label} exit=${exitSide}`;
           // Label posisi dekat exit shape, menjauhi border cell dan garis konektor
           let lx = startP.x, ly = startP.y;
           const fCRight = from.x + from.w;
@@ -1803,7 +1982,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
             const maxSafeY = fCBot - 1.2;
             if (ly > maxSafeY) ly = maxSafeY;
           }
-          drawBranchLabel(branch.label, lx, ly, 'exact');
+          queueBranchLabel(branch.label, lx, ly, 'exact');
 
           doc.line(startP.x, startP.y, stepX, stepY);
           if (isBackward) {
@@ -1865,6 +2044,12 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
 
   drawSamePageFlow();
   drawCrossPageFlow();
+
+  // Gambar seluruh label cabang Y/T di paling akhir agar tidak tertimpa garis.
+  branchLabelQueue.forEach((item) => {
+    doc.setPage(item.page);
+    drawBranchLabel(item.label, item.x, item.y, item.side);
+  });
 };
 
 const coverEndY = drawPageOne();
@@ -1872,3 +2057,85 @@ drawActivityTableAndFlows(coverEndY);
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, Buffer.from(doc.output('arraybuffer')));
+
+if (process.env.SOP_DEBUG_SEG) {
+  const LIM = __dbg.pelaksanaLeftX;
+  const pointBoxDist = (px, py, b) => {
+    const dx = Math.max(b.l - px, 0, px - b.r);
+    const dy = Math.max(b.t - py, 0, py - b.b);
+    return Math.hypot(dx, dy);
+  };
+  const segBoxDist = (x1, y1, x2, y2, b) => {
+    let d = Math.min(pointBoxDist(x1, y1, b), pointBoxDist(x2, y2, b));
+    for (let i = 1; i < 40; i++) {
+      const t = i / 40;
+      d = Math.min(d, pointBoxDist(x1 + ((x2 - x1) * t), y1 + ((y2 - y1) * t), b));
+    }
+    return d;
+  };
+  const shapeEdges = (s) => {
+    if (s.type === 'decision') {
+      const pts = [[s.cx + s.size, s.cy], [s.cx, s.cy - s.vSize], [s.cx - s.size, s.cy], [s.cx, s.cy + s.vSize]];
+      return pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
+    }
+    const h = s.type === 'startend' ? s.size / 2 : s.size / 2;
+    const c = [[s.cx - s.size, s.cy - h], [s.cx + s.size, s.cy - h], [s.cx + s.size, s.cy + h], [s.cx - s.size, s.cy + h]];
+    return c.map((p, i) => [p, c[(i + 1) % c.length]]);
+  };
+
+  const kegiatanViol = __dbg.segs.filter((sg) => sg.phase === 'flow' && Math.min(sg.x1, sg.x2) < LIM - 0.4);
+  console.log('=== PELANGGARAN KOLOM KEGIATAN (minX < ' + LIM.toFixed(2) + ') ===');
+  console.log('jumlah:', kegiatanViol.length);
+  kegiatanViol.slice(0, 40).forEach((sg) => console.log('  SEG', JSON.stringify(sg)));
+
+  console.log('=== LABEL MENABRAK GARIS SHAPE (jarak < 0.6mm) ===');
+  let collisions = 0;
+  __dbg.labels.forEach((lb) => {
+    const box = { l: lb.cx - lb.hw, r: lb.cx + lb.hw, t: lb.cy - lb.hh, b: lb.cy + lb.hh };
+    let best = Infinity;
+    let bestShape = null;
+    shapeRegistry.forEach((sh) => {
+      if (sh.page !== lb.page) return;
+      shapeEdges(sh).forEach(([a, c]) => {
+        const d = segBoxDist(a[0], a[1], c[0], c[1], box);
+        if (d < best) { best = d; bestShape = sh; }
+      });
+    });
+    if (best < 0.6) {
+      collisions++;
+      console.log('  HIT', JSON.stringify({
+        label: lb.label, page: lb.page, lx: +lb.cx.toFixed(2), ly: +lb.cy.toFixed(2),
+        dist: +best.toFixed(2), shapeType: bestShape?.type, shapeX: +bestShape?.cx.toFixed(2), shapeY: +bestShape?.cy.toFixed(2),
+      }));
+    }
+  });
+  console.log('jumlah label menabrak:', collisions);
+
+  console.log('=== LABEL MENABRAK GARIS KONEKTOR (jarak < 0.7mm) ===');
+  let lineHits = 0;
+  __dbg.labels.forEach((lb) => {
+    const box = { l: lb.cx - lb.hw, r: lb.cx + lb.hw, t: lb.cy - lb.hh, b: lb.cy + lb.hh };
+    let best = Infinity;
+    let bestSeg = null;
+    segRegistry.forEach((sg) => {
+      if (sg.page !== lb.page) return;
+      const d = segBoxDist(sg.x1, sg.y1, sg.x2, sg.y2, box);
+      if (d < best) { best = d; bestSeg = sg; }
+    });
+    if (best < 0.7) {
+      lineHits++;
+      console.log('  LHIT', JSON.stringify({
+        label: lb.label, page: lb.page, lx: +lb.cx.toFixed(2), ly: +lb.cy.toFixed(2), dist: +best.toFixed(2),
+        seg: bestSeg ? { x1: +bestSeg.x1.toFixed(1), y1: +bestSeg.y1.toFixed(1), x2: +bestSeg.x2.toFixed(1), y2: +bestSeg.y2.toFixed(1) } : null,
+      }));
+    }
+  });
+  console.log('jumlah label menabrak garis:', lineHits);
+
+  const labelKegiatan = __dbg.labels.filter((lb) => (lb.cx - lb.hw) < LIM + 0.2);
+  console.log('=== LABEL MASUK KOLOM KEGIATAN (leftX < ' + (LIM + 0.2).toFixed(2) + ') ===');
+  console.log('jumlah:', labelKegiatan.length);
+  labelKegiatan.slice(0, 40).forEach((lb) => console.log('  LB', JSON.stringify({
+    label: lb.label, page: lb.page, lx: +lb.cx.toFixed(2), ly: +lb.cy.toFixed(2), left: +(lb.cx - lb.hw).toFixed(2),
+  })));
+}
