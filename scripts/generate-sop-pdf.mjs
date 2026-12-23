@@ -1257,6 +1257,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         const isDecision = currentNode.type === 'decision';
         const hasExplicitYesTarget = isDecision && hasNumericTarget(currentNode.yes_target);
         const hasExplicitNoTarget = isDecision && hasNumericTarget(currentNode.no_target);
+        let decisionYExitSide = null;
 
         if (isDecision && hasExplicitYesTarget) {
           const yTargetIdx = Number(currentNode.yes_target) - 1;
@@ -1374,6 +1375,17 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
                 }
               }
 
+              // KHUSUS DECISION: bila cabang Y menuju node di BARIS YANG SAMA,
+              // garis Y WAJIB keluar dari SISI HORIZONTAL (kiri/kanan) mengarah ke
+              // target — bukan dari bawah — supaya tidak bertumpuk dengan cabang T.
+              if (sameRow && toType !== 'decision') {
+                yExit = (toRoleIdx > fromRoleIdx) ? 'right'
+                  : (toRoleIdx < fromRoleIdx ? 'left' : yExit);
+                yEntry = (toRoleIdx > fromRoleIdx) ? 'left' : 'right';
+              }
+
+              decisionYExitSide = yExit;
+
               drawConnectorV2(rowIndex, currentNode.executor_key, yTargetIdx, yTargetMeta.node.executor_key, yExit, yEntry, 'Y');
             }
           }
@@ -1460,6 +1472,22 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
               if (!sameRow && tTargetIdx > rowIndex) {
                 const tDBT3 = decBetween(decisionColsThisRow, fromRoleIdx, toRoleIdx);
                 tEntry = pickEntrySide(fromRoleIdx, toRoleIdx, true, tDBT3, toType);
+              }
+
+              // Jangan sampai cabang T keluar dari sisi yang SAMA dengan cabang Y.
+              // Jika bertabrakan, pindahkan cabang T ke sisi kosong yang mengarah
+              // ke target (horizontal) atau ke bawah.
+              if (decisionYExitSide !== null && tExit === decisionYExitSide) {
+                const tBaseRole = getRoleIndex(currentNode.executor_key);
+                const tTowardTarget = toRoleIdx > tBaseRole ? 'right'
+                  : (toRoleIdx < tBaseRole ? 'left' : null);
+                const tCandidates = [];
+                if (tTowardTarget) tCandidates.push(tTowardTarget);
+                if (tTargetIdx > rowIndex) tCandidates.push('bottom');
+                tCandidates.push('right', 'left', 'bottom');
+                for (const cand of tCandidates) {
+                  if (cand !== decisionYExitSide) { tExit = cand; break; }
+                }
               }
 
               drawConnectorV2(rowIndex, currentNode.executor_key, tTargetIdx, tTargetMeta.node.executor_key, tExit, tEntry, 'T');
