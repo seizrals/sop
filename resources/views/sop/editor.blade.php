@@ -1721,11 +1721,26 @@
                 }
 
                 try {
-                    const { blob } = await requestPreviewPdf();
+                    const { blob, filename } = await requestPreviewPdf();
                     const viewUrl = window.URL.createObjectURL(blob);
 
                     if (viewWindow) {
-                        viewWindow.location.href = viewUrl;
+                        // Blob URL membuat judul tab menjadi UUID, bukan nama file. Bungkus PDF
+                        // dalam halaman kecil agar judul tab memakai nama file yang sama
+                        // seperti saat dilihat dari daftar SOP.
+                        const safeTitle = String(filename).replace(/[&<>"]/g, (ch) => (
+                            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]
+                        ));
+
+                        viewWindow.document.open();
+                        viewWindow.document.write(
+                            '<!DOCTYPE html><html><head><meta charset="utf-8">'
+                            + '<title>' + safeTitle + '</title>'
+                            + '<style>html,body{margin:0;height:100%;background:#525659}'
+                            + 'embed{display:block;width:100%;height:100%;border:0}</style>'
+                            + '</head><body><embed type="application/pdf" src="' + viewUrl + '"></body></html>'
+                        );
+                        viewWindow.document.close();
                     } else {
                         window.open(viewUrl, '_blank');
                     }
