@@ -518,10 +518,12 @@
                 $storeExecutorUrl = $isTemplate ? route('templates.executor.store') : route('sop.executor.store', $team);
                 $destroyExecutorUrlTemplate = $isTemplate ? route('templates.executor.destroy', '__SLUG__') : route('sop.executor.destroy', [$team, '__SLUG__']);
                 $previewDownloadUrl = $isTemplate ? route('templates.preview-download') : route('sop.preview-download', [$team, $activity]);
+                $previewViewUrl = $isTemplate ? route('templates.preview-view') : route('sop.preview-view', [$team, $activity]);
             @endphp
             const storeExecutorUrl = @json($storeExecutorUrl);
             const destroyExecutorUrlTemplate = @json($destroyExecutorUrlTemplate);
             const previewDownloadUrl = @json($previewDownloadUrl);
+            const previewViewUrl = @json($previewViewUrl);
             const csrfToken = @json(csrf_token());
             const listFieldNames = ['legal_basis_text', 'executor_qualifications_text', 'related_documents_text', 'equipment_text', 'warnings_text', 'recording_text'];
 
@@ -1706,60 +1708,37 @@
                 }
             };
 
-            const previewView = async () => {
+            const previewView = () => {
                 if (!form || !previewViewButton) {
                     return;
                 }
 
-                // Buka tab lebih dulu agar tidak diblokir popup blocker saat fetch async.
-                const viewWindow = window.open('', '_blank');
-                const originalLabel = previewViewLabel?.textContent || 'Lihat PDF';
-                previewViewButton.setAttribute('disabled', 'disabled');
+                syncFormStateBeforeSubmit();
 
-                if (previewViewLabel) {
-                    previewViewLabel.textContent = 'Menyiapkan...';
-                }
+                // Samakan cara dengan "Lihat PDF" pada daftar SOP: browser dinavigasi
+                // langsung ke URL yang mengembalikan PDF inline, sehingga judul tab
+                // memakai nama file dari Content-Disposition (bukan UUID blob).
+                const submitForm = document.createElement('form');
+                submitForm.method = 'POST';
+                submitForm.action = previewViewUrl;
+                submitForm.target = '_blank';
+                submitForm.style.display = 'none';
 
-                try {
-                    const { blob, filename } = await requestPreviewPdf();
-                    const viewUrl = window.URL.createObjectURL(blob);
-
-                    if (viewWindow) {
-                        // Blob URL membuat judul tab menjadi UUID, bukan nama file. Bungkus PDF
-                        // dalam halaman kecil agar judul tab memakai nama file yang sama
-                        // seperti saat dilihat dari daftar SOP.
-                        const safeTitle = String(filename).replace(/[&<>"]/g, (ch) => (
-                            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]
-                        ));
-
-                        viewWindow.document.open();
-                        viewWindow.document.write(
-                            '<!DOCTYPE html><html><head><meta charset="utf-8">'
-                            + '<title>' + safeTitle + '</title>'
-                            + '<style>html,body{margin:0;height:100%;background:#525659}'
-                            + 'embed{display:block;width:100%;height:100%;border:0}</style>'
-                            + '</head><body><embed type="application/pdf" src="' + viewUrl + '"></body></html>'
-                        );
-                        viewWindow.document.close();
-                    } else {
-                        window.open(viewUrl, '_blank');
+                new FormData(form).forEach((value, key) => {
+                    if (key === '_method' || typeof value !== 'string') {
+                        return;
                     }
 
-                    // Beri waktu tab baru memuat sebelum blob URL dilepas.
-                    window.setTimeout(() => window.URL.revokeObjectURL(viewUrl), 60000);
-                } catch (error) {
-                    if (viewWindow) {
-                        viewWindow.close();
-                    }
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = value;
+                    submitForm.appendChild(input);
+                });
 
-                    window.alert(error.message || 'Gagal menampilkan PDF.');
-                } finally {
-                    previewViewButton.removeAttribute('disabled');
-
-                    if (previewViewLabel) {
-                        previewViewLabel.textContent = originalLabel;
-                    }
-                }
+                document.body.appendChild(submitForm);
+                submitForm.submit();
+                submitForm.remove();
             };
 
             document.querySelectorAll('[data-list-add]').forEach((button) => {

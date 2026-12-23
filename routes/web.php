@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/team/{team}/activity/{activity}/create', [SopController::class, 'create'])->name('create');
         Route::post('/team/{team}/activity/{activity}', [SopController::class, 'store'])->name('store');
         Route::post('/team/{team}/activity/{activity}/preview-download', [SopController::class, 'previewDownload'])->name('preview-download');
+        Route::post('/team/{team}/activity/{activity}/preview-view', [SopController::class, 'previewView'])->name('preview-view');
 
         Route::get('/document/{document}/edit', [SopController::class, 'edit'])->name('edit');
         Route::patch('/document/{document}', [SopController::class, 'update'])->name('update');
@@ -47,6 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/create', [SopController::class, 'createTemplate'])->name('create');
         Route::post('/', [SopController::class, 'storeTemplate'])->name('store');
         Route::post('/preview-download', [SopController::class, 'previewTemplateDownload'])->name('preview-download');
+        Route::post('/preview-view', [SopController::class, 'previewTemplateView'])->name('preview-view');
         Route::post('/executor', [SopController::class, 'storeMasterExecutor'])->name('executor.store');
         Route::delete('/executor/{executor}', [SopController::class, 'destroyMasterExecutor'])->name('executor.destroy');
         Route::delete('/{template}', [TemplateController::class, 'destroy'])->name('destroy');

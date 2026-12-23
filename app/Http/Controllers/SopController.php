@@ -460,6 +460,25 @@ class SopController extends Controller
             ->deleteFileAfterSend(true);
     }
 
+    public function previewTemplateView(Request $request)
+    {
+        $validated = $request->validate($this->documentValidationRules($request));
+
+        $document = new SopDocument();
+        $this->fillDocumentFromValidated($document, $validated, null, null);
+        $filePath = $this->sopPdfGenerator->generate(
+            $document,
+            $this->executorsForPdf($document),
+            collect($document->activities ?? [])
+        );
+
+        return response()
+            ->file($filePath, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . ($this->buildPdfFileName($document) ?: 'preview-template.pdf') . '"',
+            ]);
+    }
+
     private function buildDraftDocument(
         ?Team $team,
         ?TeamActivity $activity,
@@ -662,6 +681,26 @@ class SopController extends Controller
         return response()
             ->download($filePath, $this->buildPdfFileName($document) ?: 'preview-sop.pdf')
             ->deleteFileAfterSend(true);
+    }
+
+    public function previewView(Request $request, Team $team, TeamActivity $activity)
+    {
+        abort_unless((int) $activity->team_id === (int) $team->id, 404);
+
+        $validated = $request->validate($this->documentValidationRules($request));
+        $document = new SopDocument();
+        $this->fillDocumentFromValidated($document, $validated, $team, $activity);
+        $filePath = $this->sopPdfGenerator->generate(
+            $document,
+            $this->executorsForPdf($document),
+            collect($document->activities ?? [])
+        );
+
+        return response()
+            ->file($filePath, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . ($this->buildPdfFileName($document) ?: 'preview-sop.pdf') . '"',
+            ]);
     }
 
     public function saveTemplate(Request $request, SopDocument $document): RedirectResponse
