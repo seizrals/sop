@@ -44,7 +44,6 @@ const SHAPE_STROKE_MM = 0.34;
 const ARROW_PENETRATE_MM = 0.04;
 const NODE_SIZE = 6.2;
 const DIAMOND_SCALE = 1.3;
-const DIAMOND_VSCALE = DIAMOND_SCALE * 0.8;
 
 const hasArialRegular = fs.existsSync(arialRegularPath);
 const hasArialBold = fs.existsSync(arialBoldPath);
@@ -169,15 +168,89 @@ const loadLogoDataUrl = () => {
   };
 };
 
-const shapeEdgeOffsets = (type) => {
+// --- Geometri diamond keputusan ---
+// Tinggi/lebar diamond disesuaikan dengan panjang teks decision agar seluruh
+// tulisan tetap terbaca. Lebar melebar mengikuti kebutuhan teks, sedangkan tinggi
+// dibatasi agar shape tidak menimpa baris tabel di atas/bawahnya.
+const BASE_DIAMOND_SIZE = NODE_SIZE * DIAMOND_SCALE;
+const BASE_DIAMOND_VSIZE = BASE_DIAMOND_SIZE * 0.8;
+const MAX_DIAMOND_SIZE = NODE_SIZE * 1.85;
+const MAX_DIAMOND_VSIZE = NODE_SIZE * 1.10;
+const DIAMOND_TEXT_FONT_SIZES = [6.3, 5.9, 5.5, 5.1, 4.7];
+const diamondGeometryCache = new Map();
+
+const diamondGeometry = (label) => {
+  const text = String(label || '').trim();
+  if (!text) {
+    return { size: BASE_DIAMOND_SIZE, vSize: BASE_DIAMOND_VSIZE, lines: [], fontSize: DIAMOND_TEXT_FONT_SIZES[0] };
+  }
+  if (diamondGeometryCache.has(text)) {
+    return diamondGeometryCache.get(text);
+  }
+
+  const pad = 1.0;
+  let best = null;
+
+  for (const fontSize of DIAMOND_TEXT_FONT_SIZES) {
+    doc.setFont(boldFont, 'bold');
+    doc.setFontSize(fontSize);
+    const lineHeight = fontSize * 0.381;
+
+    let size = BASE_DIAMOND_SIZE;
+    let lines = doc.splitTextToSize(text, size * 1.5);
+    let needed = size;
+
+    // Perbesar diamond sedikit demi sedikit sampai seluruh baris teks (termasuk baris
+    // paling atas/bawah pada area diamond yang menyempit) muat di dalamnya.
+    for (let i = 0; i < 8; i++) {
+      const count = Math.max(lines.length, 1);
+      const halfExtent = (((count - 1) / 2) * lineHeight) + (lineHeight / 2);
+      const vSize = Math.max(BASE_DIAMOND_VSIZE, halfExtent + 1.0);
+      needed = size;
+      lines.forEach((line, index) => {
+        const dy = (Math.abs(((count - 1) / 2) - index) * lineHeight) + (lineHeight / 2);
+        const shrink = Math.max(0.18, 1 - (dy / vSize));
+        needed = Math.max(needed, ((doc.getTextWidth(line) / 2) + pad) / shrink);
+      });
+      const capped = Math.min(needed, MAX_DIAMOND_SIZE);
+      if (Math.abs(capped - size) < 0.05) {
+        size = capped;
+        break;
+      }
+      size = capped;
+      lines = doc.splitTextToSize(text, size * 1.5);
+    }
+
+    const count = Math.max(lines.length, 1);
+    const halfExtent = (((count - 1) / 2) * lineHeight) + (lineHeight / 2);
+    const vSize = Math.max(BASE_DIAMOND_VSIZE, halfExtent + 1.0);
+    // Tinggi dibatasi MAX_DIAMOND_VSIZE agar shape tidak menimpa baris tabel di atas/bawah.
+    const geometry = { size, vSize: Math.min(vSize, MAX_DIAMOND_VSIZE), lines, fontSize };
+
+    if (needed <= MAX_DIAMOND_SIZE + 0.01 && vSize <= MAX_DIAMOND_VSIZE + 0.01) {
+      diamondGeometryCache.set(text, geometry);
+      return geometry;
+    }
+    if (!best || (geometry.size + geometry.vSize) < (best.size + best.vSize)) {
+      best = geometry;
+    }
+  }
+
+  diamondGeometryCache.set(text, best);
+  return best;
+};
+
+const shapeEdgeOffsets = (type, label = '') => {
   switch (type) {
-    case 'decision':
+    case 'decision': {
+      const geometry = diamondGeometry(label);
       return {
-        top: NODE_SIZE * DIAMOND_VSCALE,
-        bottom: NODE_SIZE * DIAMOND_VSCALE,
-        left: NODE_SIZE * DIAMOND_SCALE,
-        right: NODE_SIZE * DIAMOND_SCALE,
+        top: geometry.vSize,
+        bottom: geometry.vSize,
+        left: geometry.size,
+        right: geometry.size,
       };
+    }
     case 'start':
     case 'end':
       return { top: NODE_SIZE / 2, bottom: NODE_SIZE / 2, left: NODE_SIZE, right: NODE_SIZE };
@@ -363,8 +436,12 @@ const drawPageOne = () => {
   return doc.lastAutoTable?.finalY ?? (startY + 5);
 };
 
-const drawDiamond = (x, y, size, label = '') => {
-  const vSize = size * 0.8;
+const drawDiamond = (x, y, label = '') => {
+  // Geometri diambil dari diamondGeometry(label) agar polygon, teks, dan titik
+  // konektor memakai ukuran yang sama (teks panjang membuat diamond membesar).
+  const geometry = diamondGeometry(label);
+  const size = geometry.size;
+  const vSize = geometry.vSize;
   doc.setDrawColor(...PURE_BLACK);
   doc.setFillColor(...SHAPE_FILL);
   doc.setLineWidth(SHAPE_STROKE_MM);
@@ -380,9 +457,11 @@ const drawDiamond = (x, y, size, label = '') => {
   if (label) {
     doc.setTextColor(...PURE_BLACK);
     doc.setFont(boldFont, 'bold');
-    doc.setFontSize(6.3);
-    const textLines = doc.splitTextToSize(label, size * 1.5);
-    const lineHeight = 2.4;
+    doc.setFontSize(geometry.fontSize);
+    const lineHeight = geometry.fontSize * 0.381;
+    const textLines = (geometry.lines && geometry.lines.length)
+      ? geometry.lines
+      : doc.splitTextToSize(label, size * 1.5);
     const totalHeight = textLines.length * lineHeight;
     const startY = y - (totalHeight / 2) + (lineHeight / 2);
     textLines.forEach((line, index) => {
@@ -722,7 +801,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         } else if (node.type === 'process') {
           drawProcessShape(cx, cy, NODE_SIZE);
         } else if (node.type === 'decision') {
-          drawDiamond(cx, cy, NODE_SIZE * DIAMOND_SCALE, node.label || '');
+          drawDiamond(cx, cy, node.label || '');
         }
       }
     },
@@ -826,10 +905,12 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     doc.setPage(fromC.page);
     setLineStyle();
 
-    const fromNodeType = (activities[fromRIdx]?.flow_nodes || []).find((n) => n.executor_key === fromExecKey)?.type || 'process';
-    const toNodeType = (activities[toRIdx]?.flow_nodes || []).find((n) => n.executor_key === toExecKey)?.type || 'process';
-    const fromOffsetsC = shapeEdgeOffsets(fromNodeType);
-    const toOffsetsC = shapeEdgeOffsets(toNodeType);
+    const fromNodeRef = (activities[fromRIdx]?.flow_nodes || []).find((n) => n.executor_key === fromExecKey);
+    const toNodeRef = (activities[toRIdx]?.flow_nodes || []).find((n) => n.executor_key === toExecKey);
+    const fromNodeType = fromNodeRef?.type || 'process';
+    const toNodeType = toNodeRef?.type || 'process';
+    const fromOffsetsC = shapeEdgeOffsets(fromNodeType, fromNodeRef?.label || '');
+    const toOffsetsC = shapeEdgeOffsets(toNodeType, toNodeRef?.label || '');
 
     const fxC = fromC.x + (fromC.w / 2);
     const fyC = fromC.y + (fromC.h / 2);
@@ -868,19 +949,23 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
       const fromCellLeft  = fromC.x;
       const fromCellBot   = fromC.y + fromC.h;
       if (!isVExit) {
-        lx = exitP.x + (dirSign[exitSide] * 6.4);
+        // Cabang horizontal (umumnya "Y"): taruh label DI ATAS garis keluar agar
+        // tidak bertumpuk dengan label cabang vertikal ("T") yang turun dari bawah shape.
+        lx = exitP.x + (dirSign[exitSide] * 4.4);
         const maxSafeX = fromCellRight + 3.6;
         const minSafeX = fromCellLeft - 5.2;
         if (lx > maxSafeX) lx = maxSafeX;
         if (lx < minSafeX) lx = minSafeX;
-        ly = exitP.y + 3.5;
+        ly = exitP.y - 2.7;
       } else if (exitSide === 'bottom') {
-        lx = exitP.x + 5.5;
-        ly = exitP.y + 1.2;
+        // Cabang vertikal ke bawah (umumnya "T"): taruh label di sisi KANAN garis,
+        // sedikit di bawah ujung shape, sehingga terpisah dari label "Y".
+        lx = exitP.x + 3.4;
+        ly = exitP.y + 2.8;
         const maxSafeY = fromCellBot - 1.2;
         if (ly > maxSafeY) ly = maxSafeY;
       } else {
-        lx = exitP.x + 2.5;
+        lx = exitP.x + 3.0;
         ly = (exitP.y + stepY) / 2;
       }
       drawBranchLabel(branchLabel, lx, ly, 'exact');
@@ -1422,8 +1507,8 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         const fy = fromC.y + (fromC.h / 2);
         const tx = toC.x + (toC.w / 2);
         const ty = toC.y + (toC.h / 2);
-        const fromOffsets = shapeEdgeOffsets(lastNode.type);
-        const toOffsets = shapeEdgeOffsets(firstNextNode.type);
+        const fromOffsets = shapeEdgeOffsets(lastNode.type, lastNode.label || '');
+        const toOffsets = shapeEdgeOffsets(firstNextNode.type, firstNextNode.label || '');
         const startYEdge = fy + fromOffsets.bottom;
         const endYEdge = ty - toOffsets.top;
         const rowBottomY = fromC.y + fromC.h - 2.5;
@@ -1502,8 +1587,8 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
       const fy = from.y + (from.h / 2);
       const tx = to.x + (to.w / 2);
       const ty = to.y + (to.h / 2);
-      const fromOffsets = shapeEdgeOffsets(lastNode.type);
-      const toOffsets = shapeEdgeOffsets(firstNextNode.type);
+      const fromOffsets = shapeEdgeOffsets(lastNode.type, lastNode.label || '');
+      const toOffsets = shapeEdgeOffsets(firstNextNode.type, firstNextNode.label || '');
       const startYEdge = fy + fromOffsets.bottom;
       const endYEdge = ty - toOffsets.top;
       const fromCellBottom = from.y + from.h;
@@ -1559,7 +1644,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         const from = cellCoordinates[fromKey];
         if (!from) continue;
 
-        const fromOffsets = shapeEdgeOffsets(currentNode.type);
+        const fromOffsets = shapeEdgeOffsets(currentNode.type, currentNode.label || '');
         const fx = from.x + (from.w / 2);
         const fy = from.y + (from.h / 2);
         const sourceRoleIdx = getRoleIndex(currentNode.executor_key);
@@ -1618,7 +1703,7 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
           const tx = to.x + (to.w / 2);
           const ty = to.y + (to.h / 2);
           const targetNode = targetMeta.node;
-          const targetOffsets = shapeEdgeOffsets(targetNode.type);
+          const targetOffsets = shapeEdgeOffsets(targetNode.type, targetNode.label || '');
           const targetTop = ty - targetOffsets.top;
           const targetBottom = ty + targetOffsets.bottom;
           const fromCellBottom = from.y + from.h;

@@ -17,52 +17,7 @@
         'revisi' => 'border-amber-200 bg-amber-50 text-amber-700',
         'final' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
     ];
-    $templateCollection = $templates->count() ? $templates : collect([
-        (object) [
-            'id' => 1,
-            'name' => 'Template Statistik Air Bersih',
-            'template_payload' => [
-                'sop_number' => 'B-59/1902/VS.300/SOP/2026',
-                'title' => 'SOP Pelaksanaan Statistik Air Bersih Tahunan',
-                'year' => 2026,
-                'creation_date' => '2026-02-10',
-                'revision_date' => '2026-03-11',
-                'effective_date' => '2026-03-12',
-                'approval_position' => 'Kepala BPS Kabupaten Gorontalo Utara',
-                'approval_name' => 'Depit Rudianto, SST, M.Ec.Dev.',
-                'approval_nip' => '198606302009121003',
-                'legal_basis' => ['Peraturan Presiden No. 86 Tahun 2007 tentang Badan Pusat Statistik.'],
-                'executor_qualifications' => ['Memahami alur survei statistik.', 'Mampu menggunakan komputer.'],
-                'related_documents' => ['SOP monitoring lapangan.'],
-                'equipment' => ['Laptop', 'E-form', 'Daftar sampel'],
-                'warnings' => ['Pastikan dokumen pendukung lengkap.'],
-                'recording' => ['Simpan hasil akhir pada arsip digital.'],
-                'executors' => [
-                    ['key' => 'bps_kab_kota', 'label' => 'BPS Kab/Kota'],
-                    ['key' => 'ketua_tim', 'label' => 'Ketua Tim'],
-                    ['key' => 'pms', 'label' => 'PMS'],
-                    ['key' => 'pcs_mitra', 'label' => 'PCS (mitra)'],
-                ],
-                'activities' => [
-                    [
-                        'name' => 'Menerima dokumen awal kegiatan dan melakukan pengecekan.',
-                        'selected_executor_keys' => ['bps_kab_kota', 'ketua_tim'],
-                        'performers' => [
-                            'bps_kab_kota' => ['type' => 'start', 'label' => 'Start'],
-                            'ketua_tim' => ['type' => 'process', 'label' => 'Cek'],
-                        ],
-                        'quality_requirements' => ['Surat tugas', 'Dokumen pendukung'],
-                        'duration' => '1 Hari',
-                        'outputs' => ['Dokumen terverifikasi'],
-                        'notes' => '',
-                    ],
-                ],
-                'notes' => '',
-            ],
-        ],
-    ]);
-
-    $templatesForJs = $templateCollection->map(fn ($template) => [
+    $templatesForJs = $templates->map(fn ($template) => [
         'id' => $template->id,
         'name' => $template->name,
         'payload' => $template->template_payload,
@@ -130,8 +85,8 @@
                         <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-500" for="template-loader">Load Template</label>
                         <select id="template-loader" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100">
                             <option value="">Pilih template</option>
-                            @foreach ($templateCollection as $template)
-                                <option value="{{ $template->id }}">{{ $template->name }}</option>
+                            @foreach ($templates as $template)
+                                <option value="{{ $template->id }}">{{ $template->name }}@if (data_get($template, 'team.display_name')) — {{ data_get($template, 'team.display_name') }}@endif</option>
                             @endforeach
                         </select>
                     </div>
@@ -148,6 +103,14 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2 xl:shrink-0">
+                    <button
+                        type="button"
+                        class="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+                        id="preview-view-button"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        <span id="preview-view-label">Lihat PDF</span>
+                    </button>
                     <button
                         type="button"
                         class="inline-flex items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-600 hover:text-white disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-blue-100 disabled:bg-blue-100 disabled:text-blue-500"
@@ -546,6 +509,8 @@
             const replaceButton = document.getElementById('replace-button');
             const replaceSearch = document.getElementById('replace-search');
             const replaceWith = document.getElementById('replace-with');
+            const previewViewButton = document.getElementById('preview-view-button');
+            const previewViewLabel = document.getElementById('preview-view-label');
             const previewDownloadButton = document.getElementById('preview-download-button');
             const previewDownloadLabel = document.getElementById('preview-download-label');
             const templates = @json($templatesForJs);
@@ -1667,12 +1632,50 @@
                 serialize();
             };
 
+            const requestPreviewPdf = async () => {
+                syncFormStateBeforeSubmit();
+
+                const formData = new FormData(form);
+                formData.delete('_method');
+
+                const response = await fetch(previewDownloadUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/pdf, application/json',
+                    },
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    let message = 'Gagal membuat PDF.';
+
+                    try {
+                        const errorData = await response.json();
+                        if (errorData?.message) {
+                            message = errorData.message;
+                        } else if (errorData?.errors) {
+                            const firstError = Object.values(errorData.errors).flat()[0];
+                            message = firstError || message;
+                        }
+                    } catch (error) {
+                        // Biarkan pesan default jika respons error bukan JSON.
+                    }
+
+                    throw new Error(message);
+                }
+
+                const blob = await response.blob();
+                const filename = filenameFromDisposition(response.headers.get('Content-Disposition')) || 'sop-preview.pdf';
+
+                return { blob, filename };
+            };
+
             const previewDownload = async () => {
                 if (!form || !previewDownloadButton) {
                     return;
                 }
-
-                syncFormStateBeforeSubmit();
 
                 const originalLabel = previewDownloadLabel?.textContent || 'Unduh PDF';
                 previewDownloadButton.setAttribute('disabled', 'disabled');
@@ -1682,40 +1685,9 @@
                 }
 
                 try {
-                    const formData = new FormData(form);
-                    formData.delete('_method');
-                    const response = await fetch(previewDownloadUrl, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Accept': 'application/pdf, application/json',
-                        },
-                        body: formData,
-                    });
-
-                    if (!response.ok) {
-                        let message = 'Gagal mengunduh PDF.';
-
-                        try {
-                            const errorData = await response.json();
-                            if (errorData?.message) {
-                                message = errorData.message;
-                            } else if (errorData?.errors) {
-                                const firstError = Object.values(errorData.errors).flat()[0];
-                                message = firstError || message;
-                            }
-                        } catch (error) {
-                            // Biarkan pesan default jika respons error bukan JSON.
-                        }
-
-                        throw new Error(message);
-                    }
-
-                    const blob = await response.blob();
+                    const { blob, filename } = await requestPreviewPdf();
                     const downloadUrl = window.URL.createObjectURL(blob);
                     const link = document.createElement('a');
-                    const filename = filenameFromDisposition(response.headers.get('Content-Disposition')) || 'sop-preview.pdf';
 
                     link.href = downloadUrl;
                     link.download = filename;
@@ -1730,6 +1702,47 @@
 
                     if (previewDownloadLabel) {
                         previewDownloadLabel.textContent = originalLabel;
+                    }
+                }
+            };
+
+            const previewView = async () => {
+                if (!form || !previewViewButton) {
+                    return;
+                }
+
+                // Buka tab lebih dulu agar tidak diblokir popup blocker saat fetch async.
+                const viewWindow = window.open('', '_blank');
+                const originalLabel = previewViewLabel?.textContent || 'Lihat PDF';
+                previewViewButton.setAttribute('disabled', 'disabled');
+
+                if (previewViewLabel) {
+                    previewViewLabel.textContent = 'Menyiapkan...';
+                }
+
+                try {
+                    const { blob } = await requestPreviewPdf();
+                    const viewUrl = window.URL.createObjectURL(blob);
+
+                    if (viewWindow) {
+                        viewWindow.location.href = viewUrl;
+                    } else {
+                        window.open(viewUrl, '_blank');
+                    }
+
+                    // Beri waktu tab baru memuat sebelum blob URL dilepas.
+                    window.setTimeout(() => window.URL.revokeObjectURL(viewUrl), 60000);
+                } catch (error) {
+                    if (viewWindow) {
+                        viewWindow.close();
+                    }
+
+                    window.alert(error.message || 'Gagal menampilkan PDF.');
+                } finally {
+                    previewViewButton.removeAttribute('disabled');
+
+                    if (previewViewLabel) {
+                        previewViewLabel.textContent = originalLabel;
                     }
                 }
             };
@@ -1975,6 +1988,7 @@
                 });
             });
 
+            previewViewButton?.addEventListener('click', previewView);
             previewDownloadButton?.addEventListener('click', previewDownload);
 
             if (activities.length === 0) {

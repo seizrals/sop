@@ -13,6 +13,34 @@
 
 @section('content')
     <div class="space-y-6">
+        @if (session('success'))
+            <div class="rounded-[28px] border border-emerald-200 bg-emerald-50 px-6 py-4 shadow-[0_20px_60px_-35px_rgba(16,185,129,0.35)] backdrop-blur">
+                <div class="flex items-start gap-3">
+                    <span class="inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-emerald-500 text-white">
+                        <i class="fa-solid fa-check"></i>
+                    </span>
+                    <div>
+                        <p class="text-sm font-semibold text-emerald-900">Berhasil</p>
+                        <p class="mt-1 text-sm text-emerald-700">{{ session('success') }}</p>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="rounded-[28px] border border-rose-200 bg-rose-50 px-6 py-4 shadow-[0_20px_60px_-35px_rgba(244,63,94,0.35)] backdrop-blur">
+                <div class="flex items-start gap-3">
+                    <span class="inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-rose-500 text-white">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </span>
+                    <div>
+                        <p class="text-sm font-semibold text-rose-900">Gagal</p>
+                        <p class="mt-1 text-sm text-rose-700">{{ session('error') }}</p>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         {{-- Tambah kegiatan: bar horizontal di atas daftar --}}
         <section class="overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/70 bg-white/85 p-4 sm:p-6 shadow-[0_30px_80px_-35px_rgba(15,23,42,0.24)] backdrop-blur">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -155,19 +183,21 @@
                                                         <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path>
                                                     </svg>
                                                 </button>
-                                                <form method="POST" action="{{ route('sop.activity.destroy', [$team, $activity['model']]) }}" class="inline" data-delete-confirm data-delete-title="Hapus Kegiatan" data-delete-message="Anda yakin menghapus kegiatan ini? Seluruh SOP di dalamnya juga akan ikut terhapus.">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button class="inline-flex h-9 w-9 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100" type="submit" title="Hapus Kegiatan (Admin Only)">
-                                                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                            <path d="M3 6h18"></path>
-                                                            <path d="M8 6V4h8v2"></path>
-                                                            <path d="M19 6l-1 14H6L5 6"></path>
-                                                            <path d="M10 11v6"></path>
-                                                            <path d="M14 11v6"></path>
-                                                        </svg>
-                                                    </button>
-                                                </form>
+                                                @if ($totalSop === 0)
+                                                    <form method="POST" action="{{ route('sop.activity.destroy', [$team, $activity['model']]) }}" class="inline" data-delete-confirm data-delete-title="Hapus Kegiatan" data-delete-message="Anda yakin menghapus kegiatan ini? Tindakan ini tidak dapat dibatalkan.">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button class="inline-flex h-9 w-9 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100" type="submit" title="Hapus Kegiatan (Admin Only)">
+                                                            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                                <path d="M3 6h18"></path>
+                                                                <path d="M8 6V4h8v2"></path>
+                                                                <path d="M19 6l-1 14H6L5 6"></path>
+                                                                <path d="M10 11v6"></path>
+                                                                <path d="M14 11v6"></path>
+                                                            </svg>
+                                                        </button>
+                                                    </form>
+                                                @endif
                                             @endif
                                         </div>
                                     </td>

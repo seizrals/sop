@@ -590,10 +590,15 @@ class SopController extends Controller
         abort_unless((int) $activity->team_id === (int) $team->id, 404);
         abort_unless(auth()->user()?->role === 'admin', 403);
 
-        $activity->sopDocuments()->delete();
+        if ($activity->sopDocuments()->exists()) {
+            return redirect()
+                ->route('sop.team', $team)
+                ->with('error', 'Kegiatan ini masih memiliki SOP sehingga tidak dapat dihapus. Hapus SOP-nya terlebih dahulu.');
+        }
+
         $activity->delete();
 
-        return redirect()->route('sop.team', $team)->with('success', 'Kegiatan dan seluruh SOP-nya berhasil dihapus.');
+        return redirect()->route('sop.team', $team)->with('success', 'Kegiatan berhasil dihapus.');
     }
 
     private function buildPdfFileName(SopDocument $document): string
@@ -775,15 +780,7 @@ class SopController extends Controller
         ?SopTemplate $activeTemplate = null,
         bool $isTemplate = false
     ): View {
-        $templates = $team
-            ? SopTemplate::where('team_id', $team->id)
-                ->where(function ($query) use ($activity) {
-                    $query->whereNull('team_activity_id')
-                        ->orWhere('team_activity_id', $activity?->id);
-                })
-                ->latest()
-                ->get()
-            : SopTemplate::latest()->get();
+        $templates = SopTemplate::with('team')->latest()->get();
 
         return view('sop.editor', [
             'pageTitle' => $isTemplate ? 'Editor Template SOP' : 'Editor SOP',
@@ -1139,7 +1136,8 @@ class SopController extends Controller
 
     private function defaultUserId(): ?int
     {
-        return User::query()->where('role', 'admin')->value('id')
+        return auth()->id()
+            ?: User::query()->where('role', 'admin')->value('id')
             ?: User::query()->value('id');
     }
 
