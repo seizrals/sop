@@ -172,10 +172,7 @@
                                         @endif
                                     </td>
                                     <td class="px-5 py-4">
-                                        <div class="flex flex-wrap justify-center gap-2">
-                                            <a href="{{ route('sop.activity', [$team, $activity['model']]) }}" class="inline-flex items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2 text-base font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100">
-                                                Masuk
-                                            </a>
+                                        <div class="flex flex-wrap items-center gap-2">
                                             @if ($isAdmin)
                                                 <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-700 transition hover:bg-amber-100" title="Edit Kegiatan" data-activity-edit="{{ $activity['model']->id }}" data-activity-name="{{ $activity['name'] }}" data-activity-description="{{ $activity['description'] ?? '' }}">
                                                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -199,6 +196,9 @@
                                                     </form>
                                                 @endif
                                             @endif
+                                            <a href="{{ route('sop.activity', [$team, $activity['model']]) }}" class="ml-auto inline-flex items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2 text-base font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100">
+                                                Masuk
+                                            </a>
                                         </div>
                                     </td>
                                 </tr>
