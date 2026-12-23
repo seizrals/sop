@@ -127,12 +127,13 @@
                 </div>
             @else
                 <div class="mt-6 overflow-x-auto rounded-[28px] border border-slate-200">
-                    <table class="w-full min-w-[760px] table-fixed divide-y divide-slate-200 text-base">
+                    <table class="w-full min-w-[860px] table-fixed divide-y divide-slate-200 text-base">
                         <colgroup>
                             <col>
                             <col class="w-[130px]">
                             <col class="w-[170px]">
-                            <col class="w-[240px]">
+                            <col class="w-[130px]">
+                            <col class="w-[130px]">
                         </colgroup>
                         <thead class="bg-slate-50/90">
                             <tr>
@@ -140,6 +141,7 @@
                                 <th class="px-5 py-4 text-center font-semibold text-slate-500">Jumlah SOP</th>
                                 <th class="px-5 py-4 text-center font-semibold text-slate-500">Belum Disahkan</th>
                                 <th class="px-5 py-4 text-center font-semibold text-slate-500">Aksi</th>
+                                <th class="px-5 py-4"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
@@ -172,7 +174,7 @@
                                         @endif
                                     </td>
                                     <td class="px-5 py-4">
-                                        <div class="flex flex-wrap items-center gap-2">
+                                        <div class="flex flex-wrap items-center justify-center gap-2">
                                             @if ($isAdmin)
                                                 <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-700 transition hover:bg-amber-100" title="Edit Kegiatan" data-activity-edit="{{ $activity['model']->id }}" data-activity-name="{{ $activity['name'] }}" data-activity-description="{{ $activity['description'] ?? '' }}">
                                                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -196,10 +198,12 @@
                                                     </form>
                                                 @endif
                                             @endif
-                                            <a href="{{ route('sop.activity', [$team, $activity['model']]) }}" class="ml-auto inline-flex items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2 text-base font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100">
-                                                Masuk
-                                            </a>
                                         </div>
+                                    </td>
+                                    <td class="px-5 py-4 text-center">
+                                        <a href="{{ route('sop.activity', [$team, $activity['model']]) }}" class="inline-flex items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2 text-base font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100">
+                                            Masuk
+                                        </a>
                                     </td>
                                 </tr>
                             @endforeach
