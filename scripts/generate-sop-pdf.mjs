@@ -195,6 +195,8 @@ const formatDate = (value) => {
 
 const numberedList = (items = []) => {
   if (!Array.isArray(items) || items.length === 0) return '-';
+  // Bila hanya satu butir, tidak perlu penomoran ("1. ") agar tampilan lebih bersih.
+  if (items.length === 1) return `${items[0]}`;
   return items.map((item, index) => `${index + 1}. ${item}`).join('\n');
 };
 
@@ -647,47 +649,57 @@ const drawBranchLabel = (label, x, y, side) => {
   const SHAPE_MIN = 0.9;
   const LINE_MIN = 0.7;
   // Kelayakan posisi: cukup jauh dari outline shape DAN dari garis konektor.
-  const isFeasible = (cx, cy, page) => {
+  const clearanceOf = (cx, cy, page) => {
     const sc = labelShapeClearance(cx, cy, boxWidth, boxHeight, page);
-    if (sc < SHAPE_MIN) return null;
     const lc = labelLineClearance(cx, cy, boxWidth, boxHeight, page);
-    if (lc < LINE_MIN) return null;
-    return Math.min(sc, lc * 1.3);
+    return { sc, lc, feasible: sc >= SHAPE_MIN && lc >= LINE_MIN };
   };
   let textX = x + offsetX;
   let textY = y + offsetY;
   const labelPage = doc.getCurrentPageInfo().pageNumber;
-  if (!insideBand(textX) || isFeasible(textX, textY, labelPage) === null) {
+  if (!insideBand(textX) || !clearanceOf(textX, textY, labelPage).feasible) {
+    // Kandidat DIBATASI radius kecil (~5mm) dan dipilih yang TERDEKAT yang layak,
+    // supaya label Y/T tetap menempel dekat shape keputusan dan tidak "melayang"
+    // jauh pada SOP berkolom sempit (label yang terlalu jauh membuat sulit
+    // membedakan garis milik Y dan garis milik T).
     const candidates = [
-      [0, -3.0], [0, 3.0], [4.0, 0], [-4.0, 0],
-      [3.4, -2.6], [-3.4, -2.6], [3.4, 2.6], [-3.4, 2.6],
-      [5.4, 0], [-5.4, 0], [0, -5.0], [0, 5.0],
-      [5.4, -3.0], [-5.4, -3.0], [5.4, 3.0], [-5.4, 3.0],
-      [3.4, -4.6], [-3.4, -4.6], [3.4, 4.6], [-3.4, 4.6],
-      [6.6, -2.0], [-6.6, -2.0], [6.6, 2.0], [-6.6, 2.0],
-      [0, -7.0], [0, 7.0],
+      [0, -2.6], [0, 2.6], [2.6, 0], [-2.6, 0],
+      [2.2, -2.0], [-2.2, -2.0], [2.2, 2.0], [-2.2, 2.0],
+      [0, -3.8], [0, 3.8], [3.8, 0], [-3.8, 0],
+      [3.0, -2.4], [-3.0, -2.4], [3.0, 2.4], [-3.0, 2.4],
+      [0, -5.0], [0, 5.0], [5.0, 0], [-5.0, 0],
+      [4.2, -2.8], [-4.2, -2.8], [4.2, 2.8], [-4.2, 2.8],
+      [3.0, -4.0], [-3.0, -4.0], [3.0, 4.0], [-3.0, 4.0],
     ];
     let bestX = null;
     let bestY = null;
-    let bestScore = -1;
     let bestCost = Infinity;
+    let altX = null;
+    let altY = null;
+    let altScore = -Infinity;
+    let altCost = Infinity;
     for (const [dx, dy] of candidates) {
       const cx2 = textX + dx;
       const cy2 = textY + dy;
       if (!insideBand(cx2)) continue;
-      const score = isFeasible(cx2, cy2, labelPage);
-      if (score === null) continue;
       const cost = Math.hypot(dx, dy);
-      if (score > bestScore + 0.3 || (Math.abs(score - bestScore) <= 0.3 && cost < bestCost)) {
-        bestX = cx2;
-        bestY = cy2;
-        bestScore = score;
-        bestCost = cost;
+      const { sc, lc, feasible } = clearanceOf(cx2, cy2, labelPage);
+      if (feasible) {
+        if (cost < bestCost) { bestX = cx2; bestY = cy2; bestCost = cost; }
+      } else {
+        // Cadangan: posisi paling sedikit berbenturan, tetap dekat ke shape.
+        const score = Math.min(sc, lc);
+        if (score > altScore + 0.15 || (Math.abs(score - altScore) <= 0.15 && cost < altCost)) {
+          altX = cx2; altY = cy2; altScore = score; altCost = cost;
+        }
       }
     }
     if (bestX !== null) {
       textX = bestX;
       textY = bestY;
+    } else if (altX !== null) {
+      textX = altX;
+      textY = altY;
     } else if (pelaksanaLeftBound !== null && !insideBand(textX)) {
       // Tidak ada posisi ideal: minimal jangan sampai masuk kolom Kegiatan.
       textX = pelaksanaLeftBound + 0.2 + halfW;
@@ -1127,21 +1139,21 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
       if (!isVExit) {
         // Cabang horizontal (umumnya "Y"): taruh label DI ATAS garis keluar agar
         // tidak bertumpuk dengan label cabang vertikal ("T") yang turun dari bawah shape.
-        lx = exitP.x + (dirSign[exitSide] * 4.4);
-        const maxSafeX = fromCellRight + 3.6;
-        const minSafeX = fromCellLeft - 5.2;
+        lx = exitP.x + (dirSign[exitSide] * 3.2);
+        const maxSafeX = fromCellRight + 3.4;
+        const minSafeX = fromCellLeft - 4.0;
         if (lx > maxSafeX) lx = maxSafeX;
         if (lx < minSafeX) lx = minSafeX;
-        ly = exitP.y - 2.7;
+        ly = exitP.y - 2.5;
       } else if (exitSide === 'bottom') {
         // Cabang vertikal ke bawah (umumnya "T"): taruh label di sisi KANAN garis,
         // sedikit di bawah ujung shape, sehingga terpisah dari label "Y".
-        lx = exitP.x + 3.4;
-        ly = exitP.y + 2.8;
+        lx = exitP.x + 2.8;
+        ly = exitP.y + 2.4;
         const maxSafeY = fromCellBot - 1.2;
         if (ly > maxSafeY) ly = maxSafeY;
       } else {
-        lx = exitP.x + 3.0;
+        lx = exitP.x + 2.8;
         ly = (exitP.y + stepY) / 2;
       }
       queueBranchLabel(branchLabel, lx, ly, 'exact');
@@ -1964,20 +1976,20 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
           const fCLeft  = from.x;
           const fCBot   = from.y + from.h;
           if (!isVerticalExit) {
-            lx = startP.x + (dirSign[exitSide] * 6.4);
-            const maxSafeX = fCRight + 3.6;
-            const minSafeX = fCLeft - 5.2;
+            lx = startP.x + (dirSign[exitSide] * 4.0);
+            const maxSafeX = fCRight + 3.4;
+            const minSafeX = fCLeft - 4.0;
             if (lx > maxSafeX) lx = maxSafeX;
             if (lx < minSafeX) lx = minSafeX;
-            ly = startP.y + (isBackward ? -3.5 : 3.5);
+            ly = startP.y + (isBackward ? -2.8 : 2.8);
             // Jika label jatuh ke kolom Kegiatan (kiri area Pelaksana), pindahkan
             // ke atas garis keluar di dalam kolom Pelaksana paling kiri.
             if (lx < pelaksanaLeftX + 1.0) {
               lx = pelaksanaLeftX + 3.0;
-              ly = startP.y + (isBackward ? -4.5 : 4.5);
+              ly = startP.y + (isBackward ? -3.6 : 3.6);
             }
           } else {
-            lx = startP.x + 5.5;
+            lx = startP.x + 4.0;
             ly = startP.y + (isBackward ? -1.2 : 1.2);
             const maxSafeY = fCBot - 1.2;
             if (ly > maxSafeY) ly = maxSafeY;
