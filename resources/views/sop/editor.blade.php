@@ -1738,7 +1738,9 @@
 
                 document.body.appendChild(submitForm);
                 submitForm.submit();
-                submitForm.remove();
+
+                // Hapus form setelah navigasi tab baru dimulai.
+                window.setTimeout(() => submitForm.remove(), 0);
             };
 
             document.querySelectorAll('[data-list-add]').forEach((button) => {
