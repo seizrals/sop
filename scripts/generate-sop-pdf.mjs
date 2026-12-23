@@ -176,13 +176,23 @@ const BASE_DIAMOND_SIZE = NODE_SIZE * DIAMOND_SCALE;
 const BASE_DIAMOND_VSIZE = BASE_DIAMOND_SIZE * 0.8;
 const MAX_DIAMOND_SIZE = NODE_SIZE * 1.85;
 const MAX_DIAMOND_VSIZE = NODE_SIZE * 1.10;
-const DIAMOND_TEXT_FONT_SIZES = [6.3, 5.9, 5.5, 5.1, 4.7];
+// Ukuran font dicoba dari besar ke kecil. Bila teks decision terlalu panjang, font
+// dikecilkan agar tulisan tetap muat tanpa melebarkan diamond keluar dari kolom tabel.
+const DIAMOND_TEXT_FONT_SIZES = [6.3, 5.9, 5.5, 5.1, 4.7, 4.4, 4.1, 3.8, 3.5];
 const diamondGeometryCache = new Map();
+
+// Setengah lebar maksimum diamond. Dikunci sebesar lebar kolom Pelaksana agar shape
+// tidak keluar dari sel; sisa penyesuaian dilakukan dengan mengecilkan font.
+let diamondMaxHalfWidth = MAX_DIAMOND_SIZE;
+const setDiamondMaxWidth = (columnWidth) => {
+  const usableHalf = (columnWidth / 2) - 0.5;
+  diamondMaxHalfWidth = Math.min(MAX_DIAMOND_SIZE, Math.max(BASE_DIAMOND_SIZE, usableHalf));
+};
 
 const diamondGeometry = (label) => {
   const text = String(label || '').trim();
   if (!text) {
-    return { size: BASE_DIAMOND_SIZE, vSize: BASE_DIAMOND_VSIZE, lines: [], fontSize: DIAMOND_TEXT_FONT_SIZES[0] };
+    return { size: Math.min(BASE_DIAMOND_SIZE, diamondMaxHalfWidth), vSize: BASE_DIAMOND_VSIZE, lines: [], fontSize: DIAMOND_TEXT_FONT_SIZES[0] };
   }
   if (diamondGeometryCache.has(text)) {
     return diamondGeometryCache.get(text);
@@ -196,7 +206,7 @@ const diamondGeometry = (label) => {
     doc.setFontSize(fontSize);
     const lineHeight = fontSize * 0.381;
 
-    let size = BASE_DIAMOND_SIZE;
+    let size = Math.min(BASE_DIAMOND_SIZE, diamondMaxHalfWidth);
     let lines = doc.splitTextToSize(text, size * 1.5);
     let needed = size;
 
@@ -212,7 +222,7 @@ const diamondGeometry = (label) => {
         const shrink = Math.max(0.18, 1 - (dy / vSize));
         needed = Math.max(needed, ((doc.getTextWidth(line) / 2) + pad) / shrink);
       });
-      const capped = Math.min(needed, MAX_DIAMOND_SIZE);
+      const capped = Math.min(needed, diamondMaxHalfWidth);
       if (Math.abs(capped - size) < 0.05) {
         size = capped;
         break;
@@ -227,7 +237,7 @@ const diamondGeometry = (label) => {
     // Tinggi dibatasi MAX_DIAMOND_VSIZE agar shape tidak menimpa baris tabel di atas/bawah.
     const geometry = { size, vSize: Math.min(vSize, MAX_DIAMOND_VSIZE), lines, fontSize };
 
-    if (needed <= MAX_DIAMOND_SIZE + 0.01 && vSize <= MAX_DIAMOND_VSIZE + 0.01) {
+    if (needed <= diamondMaxHalfWidth + 0.01 && vSize <= MAX_DIAMOND_VSIZE + 0.01) {
       diamondGeometryCache.set(text, geometry);
       return geometry;
     }
@@ -724,6 +734,10 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
     executorWidth = Math.max(16, (remainingWidth - minKegiatanWidth) / Math.max(executors.length, 1));
     kegiatanWidth = remainingWidth - (executorWidth * executors.length);
   }
+
+  // Kunci lebar maksimum diamond keputusan sebesar lebar kolom Pelaksana agar shape
+  // tidak melebar keluar sel (teks menyesuaikan dengan font yang mengecil).
+  setDiamondMaxWidth(executorWidth);
 
   const columnStyles = {
     0: { cellWidth: noWidth, halign: 'center' },
@@ -1456,7 +1470,10 @@ const drawActivityTableAndFlows = (overrideStartY = null) => {
         if (nodeIndex < nodes.length - 1) {
           const nextNode = nodes[nodeIndex + 1];
           if (currentNode.executor_key === nextNode.executor_key) continue;
-          if (isDecision && hasExplicitYesTarget) continue;
+          // Khusus decision: tidak digambar garis otomatis ke node berikutnya di
+          // kegiatan yang sama (berbeda dengan node biasa), agar ruang untuk garis
+          // cabang Y/T tetap cukup dan tidak bertumpuk.
+          if (isDecision) continue;
 
           const fromKeyC = `${rowIndex}-${currentNode.executor_key}`;
           const toKeyC = `${rowIndex}-${nextNode.executor_key}`;
